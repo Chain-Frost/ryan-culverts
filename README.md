@@ -1,26 +1,33 @@
 # ryan-culverts
 
-An early-stage culvert hydraulics library built around primary hydraulic references,
-analytical validation, and mixed-group crossings. The retained wheel is an alpha package
-for integration testing; it is not engineering design software.
+`ryan-culverts` is an independent Python library for culvert hydraulics in SI units.
+It supports circular, horizontal and vertical elliptical, and box culverts, mixed-barrel
+crossings, rating curves, roadway overtopping, and road-level inventories. Its methods draw
+on primary hydraulic references and are checked against analytical solutions and published
+examples. The package is available as an alpha release for integration testing.
 
-The [long-term development plan](docs/work/long-term-development-plan.md) defines the scope and
-development sequence. The `culvert_solver` package contains provisional circular,
-horizontal/vertical elliptical, and box hydraulics through rating-curve generation,
-including mixed groups, constant-crest
-unsubmerged roadway overtopping, and road-level inventories. Geometry, numerical
-foundations, and several equation-level calculations
-have analytical or published-example tests; combined-system validation remains bounded.
-See the maintained [release notes](docs/releases/README.md) before using the package.
+The validation guide documents the configurations and flow ranges benchmarked to date.
+For design use, verify the method's applicability and check results for the proposed
+crossing and flow conditions. [Validation guide](https://chain-frost.github.io/ryan-culverts/validation/)
 
-Agents should start with the [work register](docs/work/README.md), which separates
-active remediation from deferred scope and links the current acceptance criteria.
-Coding agents, including web-only agents without HY-8, must also follow
-[the repository agent instructions](AGENTS.md).
+## Install from PyPI
 
-The [documentation site](https://chain-frost.github.io/ryan-culverts/) is built from the
-maintained user and engineering documentation, generated API reference, and changelog;
-GitHub Pages must be enabled for the repository before its first deployment.
+The distribution supports Python 3.11 through 3.14 and imports as `culvert_solver`.
+
+```powershell
+python -m pip install ryan-culverts
+```
+
+[Documentation site](https://chain-frost.github.io/ryan-culverts/) |
+[Release notes](https://chain-frost.github.io/ryan-culverts/releases/) |
+[PyPI](https://pypi.org/project/ryan-culverts/)
+
+## Development
+
+The [long-term development plan](docs/work/long-term-development-plan.md) defines the scope
+and development sequence. Use [GitHub Issues](https://github.com/Chain-Frost/ryan-culverts/issues)
+for current work. The [work index](docs/work/README.md) links engineering handoffs and
+historical evidence. Coding agents should follow the [repository instructions](AGENTS.md).
 
 The previous `culvertflow` prototype has been retired. See the
 [cleanup review](docs/legacy/README.md) for retained evidence, potential reuse from
@@ -34,9 +41,8 @@ Development records: [progress](docs/progress.md),
 [architecture](docs/architecture.md), [validation](docs/validation.md) and
 [HY-8 capability matrix](docs/hy8_feature_parity.md).
 
-Use your selected Python installation. Python 3.11, 3.12, 3.13 and 3.14 are supported; Python 3.11 is the minimum
-installation version. See the
-[Python support policy](docs/packaging.md#python-support-policy).
+From a source checkout, use the Python interpreter you selected for development.
+See the [Python support policy](docs/packaging.md#python-support-policy) for CI coverage.
 
 ```powershell
 python -m pip install --user -e ".[dev]"

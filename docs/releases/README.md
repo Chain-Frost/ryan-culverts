@@ -1,55 +1,44 @@
 # Release notes
 
-## Current packaged release
+## Published package
 
-`pyproject.toml` identifies the current packaged version. It remains an alpha package, is
-not engineering design software, and has not been published to a package index. The
-artifact of record is the sole pure-Python `py3-none-any` wheel under `dist/`; its filename
-and embedded version metadata must match `pyproject.toml`. Wheels built from the current source require Python `>=3.13` with no upper bound,
-and have passed isolated installed-wheel checks on Python 3.13 and 3.14.
+`ryan-culverts` is an alpha release for integration testing. PyPI lists the current
+version, Python requirement, release history, and installable pure-Python wheel.
+Versioned release records are also available on GitHub. [PyPI](https://pypi.org/project/ryan-culverts/) |
+[GitHub Releases](https://github.com/Chain-Frost/ryan-culverts/releases)
 
-The current `main` source may contain changes listed as [unreleased](../changelog.md) that
-are not in this wheel. Creating the next wheel must increment the calendar version.
-
-## Included capability
-
-- Typed SI geometry and hydraulic primitives for circular, rectangular, and filleted
-  rectangular culverts, plus rectangular and asymmetric trapezoidal receiving channels.
-- Critical depth, normal depth, HDS-5 inlet-control branches, full-flow losses, and
-  supported direct-step outlet-control profiles.
-- Provisional barrel, identical-barrel group, mixed-group crossing, rating-curve, inverse
-  discharge-for-headwater, constant-crest roadway-overtopping, and road-level inventory
-  calculations.
-- Fixed and discharge-dependent Manning normal-depth tailwater boundaries.
-- Structured convergence records, adopted coefficient and roughness provenance, hydraulic
-  warnings, and applicability notices.
-
-## Packaging behaviour
-
-- `package.bat` advances the normalized `yy.m.d.vv` calendar version automatically.
-- CI builds the declared version without bumping it.
-- Candidate wheels are verified in temporary storage before replacing the previous project
-  wheel under `dist/`; failed builds retain the previous wheel and restore `pyproject.toml`.
-- No source archive is produced or retained.
-
-## Evidence boundary and limitations
-
-HDS-5 and independently calculated fixtures are the calculation evidence. HY-8 8.0.1.2 is
-comparison evidence and does not define correctness. The combined solver remains
-provisional; review the [computational basis](../computational_basis.md) and
-[validation record](../validation.md) before interpreting results.
-
-The packaged artifact does not include design-option search, irregular or submerged
-roadway crests, user-supplied tailwater rating tables, uncertainty analysis, plotting, GIS
-integration, or a versioned JSON/spreadsheet interface.
-Supported shapes, inlets, materials, and profile families remain deliberately limited.
+Python 3.11 through 3.14 are supported. The published wheel carries its own release
+version. The source checkout declares a baseline version, and [release automation](../pypi_publishing.md)
+stamps the release tag into a temporary build checkout.
 
 ## Installation
 
-Use the maintained installer so it selects the sole current wheel:
-
 ```powershell
-.\install-latest-wheel.bat
+python -m pip install ryan-culverts
 ```
 
-The Sustainable Use License 1.0 applies; see the packaged `LICENSE` file.
+The Python import is `culvert_solver`. See the [packaging guide](../packaging.md) for
+development installs and local wheel builds. The Sustainable Use License 1.0 applies.
+See the packaged `LICENSE` file.
+
+## Included capability
+
+- Typed SI geometry and hydraulic primitives for circular, elliptical, rectangular,
+  and filleted rectangular culverts.
+- Critical depth, normal depth, HDS-5 inlet control, full-flow losses, and supported
+  direct-step outlet-control profiles.
+- Barrel, identical-barrel group, and mixed-group crossing calculations, including rating
+  curves, inverse capacity, and road-level inventories.
+- Constant and irregular roadway crest profiles, supported surface-dependent submergence
+  corrections, and per-segment results.
+- Fixed stage, Manning normal depth, and user-supplied rating curves for tailwater.
+- Structured convergence records, provenance, hydraulic warnings, and applicability notices.
+- Parameter-sampling and single-barrel evaluation primitives for uncertainty analysis.
+
+## Validation and applicability
+
+Primary references and independently calculated fixtures support the implemented methods.
+The [validation guide](../validation.md) records the scope of the analytical checks and
+external comparisons, including the HY-8 8.0.1.2 cases. For design use, verify that the
+documented shapes, inlets, materials, and flow regimes apply to the proposed crossing and
+check the resulting headwater, flow distribution, and outlet conditions.

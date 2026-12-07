@@ -1,13 +1,12 @@
 # ryan-culverts
 
 `ryan-culverts` is an independent Python library for SI culvert hydraulics. It is built
-from primary hydraulic references, analytical fixtures, and explicit applicability
-limits rather than by reproducing one external program.
+from primary hydraulic references and checked against analytical fixtures and published
+examples.
 
-The current package is an alpha integration release. Circular and rectangular barrels,
-mixed culvert groups, rating curves, and constant-crest unsubmerged roadway overtopping
-are implemented. Combined-system calculations remain provisional and require engineering
-review.
+The alpha release supports circular, horizontal and vertical elliptical, and box barrels,
+mixed culvert groups, rating curves, and roadway overtopping within documented method
+limits. [Release notes](releases/README.md)
 
 ## Start here
 
@@ -21,7 +20,7 @@ review.
 
 ## Engineering status
 
-Passing tests establish software and equation-fixture behaviour; they do not make this
-package engineering design software. The [computational basis](computational_basis.md),
-[reference register](references.md), and [progress record](progress.md) distinguish
-implemented methods from independently accepted methods.
+The validation guide documents the configurations and flow ranges benchmarked to date.
+For design use, verify the method's applicability and check results for the proposed
+crossing and flow conditions. See the [validation guide](validation.md) and the
+[computational basis](computational_basis.md).
