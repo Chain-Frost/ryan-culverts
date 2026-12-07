@@ -151,7 +151,8 @@ jobs:
     # A failed source, style, or documentation check must not start three wheel builds.
     # The required verify check still reports the original failure.
     needs: verify
-    name: Installed wheel (${{ matrix.os }})
+    # PR and release-tag rulesets require different names for this wheel check.
+    name: Installed wheel (${{ matrix.os }}${{ github.event_name == 'push' && ', Python 3.14' || '' }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     strategy:
@@ -235,8 +236,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Minimum on PRs; minimum and latest before release.
-        python-version: ${{ fromJSON(github.event_name == 'pull_request' && '["3.11"]' || '["3.11","3.14"]') }}
+        # verify covers 3.11 on every run. Keep 3.14 coverage on main and test 3.15 on PRs.
+        python-version: ${{ fromJSON(github.event_name == 'pull_request' && '["3.15"]' || '["3.14","3.15"]') }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -251,3 +252,16 @@ jobs:
       - run: python -m pytest -q
       - run: python -m build
       - run: python -m pip check
+      - name: Test installed wheel on Python 3.15
+        if: matrix.python-version == '3.15'
+        shell: pwsh
+        working-directory: ${{ runner.temp }}
+        run: |
+          $wheel = @(Get-ChildItem "$env:GITHUB_WORKSPACE/dist/ryan_culverts-*.whl" -File)
+          if ($wheel.Count -ne 1) { throw "Expected exactly one built wheel." }
+          python -m venv wheel-venv
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $python = Join-Path $PWD "wheel-venv/Scripts/python.exe"
+          & $python -m pip install --no-index $wheel[0].FullName
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $python -I "$env:GITHUB_WORKSPACE/scripts/smoke_test_installed_wheel.py"

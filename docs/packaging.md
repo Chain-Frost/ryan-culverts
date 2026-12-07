@@ -7,10 +7,8 @@ configuration or Hatch environment is required.
 
 The optional `external-validation` extra obtains `run-hy8>=2026.10.5.1` from
 PyPI instead of a Git URL, which PyPI would reject in published dependency metadata.
-Publish run-hy8 first: this extra cannot be installed from PyPI until that project
-has a compatible release. Ordinary CI and core installation do not need the extra.
-Historical HY-8 comparison evidence remains tied to its recorded source commit;
-the version constraint is not new executable or compatibility validation.
+Ordinary CI and core installation require only their own dependencies. Historical
+HY-8 comparisons remain tied to the versions and source commits recorded for each run.
 
 | Setting | Purpose |
 | --- | --- |
@@ -20,26 +18,27 @@ the version constraint is not new executable or compatibility validation.
 | `[tool.hatch.build.targets.wheel]` | Universal-wheel package contents |
 
 The distribution name is `ryan-culverts`; the Python import is `culvert_solver`.
-`pyproject.toml` is the version authority. The package-local `culvert_solver/_version.py`
-marker is synchronized transactionally by the packaging workflow and makes version
-reporting independent of whichever distribution contains the package. The sole retained
-project wheel under `dist/` is the packaged alpha release. Releases use the PEP
-440-normalized calendar scheme
-`yy.m.d.vv`, where `vv` starts at `1` and increments for each release made on the same local
-date. The package is intended for integration and packaging tests, not engineering design
-acceptance.
+`pyproject.toml` declares the source version. The packaging workflow keeps it in sync
+with the package-local `culvert_solver/_version.py` marker so standalone and vendored
+installs report their own version. Release automation stamps both fields from the release
+tag in a temporary builder checkout. Published versions use the PEP 440-normalized
+calendar scheme `yy.m.d.vv`, where `vv` starts at `1` and increments for each release
+on the same Perth calendar date. [PyPI](https://pypi.org/project/ryan-culverts/)
 
 ## Python support policy
 
-Python 3.11, 3.12, 3.13 and 3.14 are supported. Metadata declares `requires-python >=3.11`.
+Python 3.11 through 3.15 are supported. Metadata declares `requires-python >=3.11`.
 Ruff and Pyright target the minimum supported version so maintenance does not
 accidentally introduce a requirement for a newer interpreter.
 
-CI runs the full repository checks once, on Python 3.13, in the required `verify` job.
-Lightweight jobs build and install the universal wheel outside the source tree on
-Windows, Linux, and macOS with Python 3.14. These retain the existing required check
-names and exercise public version discovery and a smoke calculation.
-A successful wheel build alone is not a compatibility claim.
+The Windows `verify` job runs repository checks on Python 3.11. The Windows
+compatibility job uses Python 3.15 for pull requests and Python 3.14 and 3.15 for pushes
+to `main`. It runs compilation, strict typing, tests, a package build and `pip check`.
+On Python 3.15 it also installs the wheel and runs the README headwater calculation
+through the public API outside the source tree.
+
+Windows, Linux, and macOS jobs smoke-test standalone and vendored wheels outside the
+source tree on Python 3.11 for pull requests and Python 3.14 for pushes to `main`.
 
 The Pyright and Ruff version targets describe the supported development baseline;
 they do not select or restrict the interpreter used to build the package.
@@ -48,6 +47,12 @@ Dependency minimums express compatibility, not a locked environment. There is
 currently no lockfile or claim of identical dependency resolution across dates.
 If reproducible CI environments become necessary, add a generated lock/constraint
 artifact rather than maintaining a second hand-written dependency list.
+
+## Install from PyPI
+
+```powershell
+python -m pip install ryan-culverts
+```
 
 ## Install for development
 
@@ -130,7 +135,7 @@ Outputs go into `dist/`. The wheel contains the import package,
 typed marker and package metadata/licence. Tests, development documentation, research PDFs,
 historical fixtures, caches, and generated reports are excluded. The `py3-none-any` tag
 identifies pure Python 3 code with no platform-specific ABI, so the same wheel can be used
-on Windows, Linux, and macOS. Full checks cover Python 3.13; installed-wheel smoke checks cover Python 3.14.
+on Windows, Linux, and macOS.
 
 Install a built wheel directly by passing its actual path to pip. For the current version:
 
@@ -138,11 +143,8 @@ Install a built wheel directly by passing its actual path to pip. For the curren
 .\install-latest-wheel.bat
 ```
 
-No package-index or GitHub Release publication is configured. Building does not upload or
-copy anything. The office network distribution folder is a Git checkout of this repository,
-and its tracked `dist/` directory is the installation source. After a release is committed
-and pushed, update that clean checkout with `git pull`; do not maintain or copy the wheel to
-a second distribution folder.
+Local builds write to `dist/`. Install published wheels from PyPI or consult the
+[GitHub Releases](https://github.com/Chain-Frost/ryan-culverts/releases) for release assets.
 
 `culvert_solver.__version__` is deliberately package-local rather than resolved with
 `importlib.metadata.version("ryan-culverts")`. This prevents vendored code from reporting
@@ -191,7 +193,5 @@ The configuration follows the [PyPA project metadata guide][pypa] and
 
 ## PyPI publication
 
-See [publishing](pypi_publishing.md) for the automated release PR, stable GitHub Release,
-verified-wheel smoke check and Trusted Publishing setup.
-
-The compatibility job additionally runs compilation, strict typing, the full test suite, builds and pip consistency checks on Python 3.11–3.14. The original OS coverage and publishing controls remain.
+See [publishing](pypi_publishing.md) for the post-merge release workflow,
+verified-wheel smoke check, and PyPI Trusted Publishing setup.

@@ -62,10 +62,14 @@ boundary is deliberately changed.
 
 ## Implementation conventions
 
-- Ordinary PR CI uses Python 3.11 only. Main-push CI uses Python 3.11 and 3.14 before release; Python 3.12 and 3.13 remain supported but are not routine CI lanes.
-- Support Python 3.11, 3.12, 3.13 and 3.14; prefer Python 3.14 for development. If the cloud
-  environment lacks either version, do not relax `requires-python`; run the available
-  checks and report the gap so CI or a local checkout can finish verification.
+- Support Python 3.11 through 3.15. Keep Python 3.11 as the minimum language and
+  tooling target. Python 3.14 remains the preferred development interpreter.
+- Run Windows `verify` on Python 3.11. Run Windows compatibility checks on 3.15 for
+  pull requests and on 3.14 and 3.15 for pushes to `main`. Exercise the README example
+  with the installed wheel on 3.15. Keep the Windows, Linux and macOS wheel checks on
+  3.11 for pull requests and 3.14 for pushes to `main`.
+- When an interpreter is unavailable locally, run the available checks and report the
+  gap so CI or a local checkout can complete verification.
 - Use SI units in the hydraulic core. Keep unit conversion at explicit boundaries.
 - `pyproject.toml` is the dependency authority. Do not add silent fallback dependencies.
 - Import public names from `culvert_solver`. Add intentional new public names to

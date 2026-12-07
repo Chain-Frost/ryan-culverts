@@ -3,13 +3,28 @@
 This file records user-visible changes. Detailed validation evidence remains in
 [progress](progress.md) and the maintained [release notes](releases/README.md).
 
-## Unreleased
+## 2026-12-08
 
-- Added Python 3.13 support alongside 3.14, including package metadata, minimum-version
-  tooling targets, full checks on 3.13, and lightweight installed-wheel checks on 3.14.
+- Added Python 3.15 support. The minimum supported version remains Python 3.11.
+- Updated the PyPI description with a runnable headwater example and the scope of the
+  HY-8 comparisons for circular pipes and concrete boxes.
+- Removed the optional development-status classifier from the wheel metadata.
 
-Source-only maintenance may exist above the retained wheel without requiring a release
-entry. User-visible package changes must be listed here before the next wheel is built.
+## 26.11.24.1 - 2026-11-24
+
+Highlights since the previous documented release. The published wheel and release
+metadata are available on [PyPI](https://pypi.org/project/ryan-culverts/26.11.24.1/).
+
+- Expanded supported Python versions to 3.11 through 3.14 and aligned the minimum-version
+  tooling targets with Python 3.11. See [Python support policy](packaging.md#python-support-policy)
+  for current CI coverage.
+- Added source-backed horizontal and vertical elliptical sections and separate
+  ShapeDB concrete-oval profiles. See the [ellipse hydraulic review](work/2026-10-18-pr29-hydraulic-review.md)
+  for the executable comparison scope and near-crown discrepancy.
+- Added irregular roadway crest profiles, sourced submergence corrections for supported
+  surfaces, and per-segment hydraulic results.
+- Added reusable parameter-sampling and single-barrel evaluation primitives for
+  [uncertainty analysis](uncertainty.md).
 
 - Changed the default circular CSP inlet/entrance arrangement to projecting ends. CSP
   roughness now prefers explicit values, then the MRWA diameter/corrugation table; with

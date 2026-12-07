@@ -15,7 +15,42 @@ migrated task by editing a legacy CS `Owner` field, and do not infer current iss
 from a CS table entry. If an issue links to a CS section, treat that section as background
 context unless the issue explicitly says otherwise.
 
-## Active validation handoff
+## December package release
+
+Owner: Unassigned.
+
+PR #44 adds Python 3.15 support and removes the optional PyPI development-status
+classifier. A clean CPython 3.15.2 environment installed the candidate wheel and
+reproduced the README headwater of 50.850 m. All 658 tests passed on CPython 3.15.2.
+The public API deprecation policy and hydraulic method limits still apply.
+
+The PR and tag rulesets use different installed-wheel check names. The same three
+platform jobs report the required PR names on Python 3.11 and the required release-tag
+names on Python 3.14. Windows also tests the installed wheel on Python 3.15.
+
+## Documentation handoff
+
+Documentation refresh (2026-12-08). Owner: Unassigned. Local verification complete.
+Scope covers the README, packaging and release guidance, validation wording, and work index.
+Checked the guidance against the PyPI release, CI workflow, and documented hydraulic limits.
+On Python 3.14.6, `python -m pytest -q` passed all 658 tests.
+`python -m ruff check .`, `python -m ruff format --check .` (160 files),
+`python -m pyright` (zero diagnostics), `python -m pymarkdown -d MD013 scan -r README.md docs AGENTS.md`,
+`python -m mkdocs build --strict`, and `git diff --check` passed.
+An isolated PyPI install imported version 26.11.24.1 outside the checkout.
+This earlier documentation revision used the retained HY-8 comparisons and published wheel.
+
+The PR #44 follow-up checked the circular-pipe and concrete-box figures against the
+retained 20-case HY-8 comparison. The README example printed `50.850 m` using the
+published 26.11.24.1 wheel. All 658 tests passed on Python 3.12.16. Markdown lint,
+the strict MkDocs build and the Git whitespace check passed.
+
+## Historical validation handoffs
+
+The entries below preserve dated execution evidence and the status at each handoff.
+Use the linked pull requests and issues for current status. PR #29 has merged.
+Its [hydraulic review](2026-10-18-pr29-hydraulic-review.md) records the scope and remaining
+limits of the HY-8 comparisons.
 
 PR #43 CI endpoint policy (2026-11-24): Owner: Unassigned.
 Ordinary PR validation uses Python 3.11; main validates Python 3.11 and 3.14.
@@ -84,8 +119,7 @@ The failed hosted run passed all three installed-wheel platform jobs; whitespace
 and fresh-wheel steps in `verify` were skipped after the docs failure.
 Local Python 3.13, actionlint, installed/vendored-wheel smoke tests and HY-8 were
 not rerun for this navigation-only fix. No hydraulic behaviour or evidence changed.
-Changes are uncommitted and unpushed; hosted CI remains failed until delivery and
-an exact-head rerun. No release or merge performed.
+The navigation fix was committed before [PR #29](https://github.com/Chain-Frost/ryan-culverts/pull/29) merged.
 
 Issue #3 / PR #29 hydraulic review (2026-10-18): Owner: Unassigned.
 Status: **Current review round complete**; numerical parity and design acceptance
@@ -109,7 +143,7 @@ solver equations, coefficients, existing baselines, or acceptance criteria.
 All 18 cases completed with HY-8 8.0.1.2 and run-hy8 2026.10.18.2. Native reports,
 CSV and manifest are retained separately; repeated baseline rows are unchanged.
 See [the sweep assessment](2026-10-07-cs-025-elliptical-culverts.md#local-18-case-executable-sweep-2026-10-18).
-PR remains draft. Changes are uncommitted and unpushed.
+This sweep preceded the final hydraulic review linked above.
 
 Main integration (2026-10-18): Owner: Unassigned. Status: validated locally.
 Merged `origin/main` at `8d442e6` into `feat/issue-3-elliptical-culverts`.

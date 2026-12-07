@@ -2,17 +2,12 @@
 
 ## Current evidence boundary
 
-As of the Phase 0–10 review on 2026-09-06, the suite contains 170 passing internal tests.
-These establish many analytical identities, input contracts, conservation properties, and
-deterministic wrapper relationships. They do not establish engineering validity for the
-combined solver. Several higher-level tests compare one package entry point with another
-path through the same implementation, so they are regression tests rather than independent
-hydraulic oracles.
-
-Missing evidence includes additional independent published water-surface-profile and
-hydraulic-jump benchmarks, mixed free-surface/pressurised transitions, and external
-comparisons beyond the bounded normal-depth and HY-8 matrices below. Performance thresholds
-are development regressions and do not imply hydraulic correctness.
+Analytical and published fixtures check individual equations, geometry, and conservation.
+External comparisons cover the configurations and flow ranges documented below. Some
+combined-system tests exercise consistency between public entry points that share solver
+logic. Independent evidence remains limited for water-surface profiles, hydraulic jumps,
+and transitions between free-surface and pressurised flow. For design use, verify the
+method's applicability and check results for the proposed crossing and flow conditions.
 
 ## Manning channel tailwater fixtures
 
@@ -171,6 +166,11 @@ velocity remain uncertain under nonuniform approach flow or depressed-barrel con
 The published differences recorded in the research notes are limitations, not correction
 factors; the hydraulic calculation still uses `Q_barrel = Q_total / N` without an arbitrary
 efficiency reduction.
+
+HY-8 shares the equal-flow assumption when identical barrels are grouped using
+`Number of Barrels`. Separately specified culverts can carry different discharges at a
+common headwater if their hydraulic characteristics differ. Uneven approach flow alone
+is outside this common-headwater calculation. [HY-8 multiple-barrel guidance](https://www.linkedin.com/pulse/hy-8-insider-article-13-multiple-culvert-barrel-crossings-eric-jones)
 
 Focused tests verify the structured notice and source on multi-barrel group and crossing
 results, its absence for a single-barrel group, unchanged discharge conservation, and code

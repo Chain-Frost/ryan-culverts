@@ -1,27 +1,19 @@
 # ryan-culverts
 
-`ryan-culverts` is an independent Python library for SI culvert hydraulics. It is built
-from primary hydraulic references, analytical fixtures, and explicit applicability
-limits rather than by reproducing one external program.
+`ryan-culverts` calculates culvert headwater, discharge and rating curves in SI units
+using FHWA HDS-5 methods. You can model individual barrels, mixed culvert groups and
+roadway overtopping.
 
-The current package is an alpha integration release. Circular and rectangular barrels,
-mixed culvert groups, rating curves, and constant-crest unsubmerged roadway overtopping
-are implemented. Combined-system calculations remain provisional and require engineering
-review.
+## HY-8 comparisons
 
-## Start here
+The 20 single-barrel benchmarks against FHWA HY-8 8.0.1.2 cover circular concrete pipes,
+circular corrugated steel pipes and concrete box culverts. The largest headwater
+differences were 0.012 m across the 11 circular concrete cases and 0.057 m across
+the five concrete box cases. High-head corrugated steel cases showed larger differences.
+The [validation guide](validation.md) gives the tested flows, tailwaters and results.
 
-| Install | Build |
-| --- | --- |
-| Install a verified wheel and confirm the supported Python version. [Packaging and installation](packaging.md) | Find inputs, solver entry points, result types, and lower-level methods. [API reference](api.md) |
+## Using the library
 
-| Validate | Track changes |
-| --- | --- |
-| Understand the evidence, limitations, and provisional engineering status. [Validation boundary](validation.md) | Review compatibility policy and user-visible changes. [Public API policy](public_api.md) · [Changelog](changelog.md) |
-
-## Engineering status
-
-Passing tests establish software and equation-fixture behaviour; they do not make this
-package engineering design software. The [computational basis](computational_basis.md),
-[reference register](references.md), and [progress record](progress.md) distinguish
-implemented methods from independently accepted methods.
+- [Installation](packaging.md) and [release notes](releases/README.md).
+- [API reference](api.md) for inputs, solvers and results.
+- [Computational basis](computational_basis.md) for the methods and their limits.
