@@ -5,7 +5,10 @@ This file records user-visible changes. Detailed validation evidence remains in
 
 ## 2026-12-08
 
-- Added Python 3.15 support. The minimum supported version remains Python 3.11.
+- Added Python 3.15 support. All 658 tests passed on CPython 3.15.2 on Windows and
+  Linux. The same wheel installed on Linux with Python 3.11 through 3.15 and
+  reproduced the README headwater of 50.850 m on each version.
+  [Windows 3.15 test and installed-wheel results](https://github.com/Chain-Frost/ryan-culverts/actions/runs/47883776902/job/146855240335)
 - Updated the PyPI description with a runnable headwater example and the scope of the
   HY-8 comparisons for circular pipes and concrete boxes.
 - Removed the optional development-status classifier from the wheel metadata.
