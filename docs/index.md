@@ -1,26 +1,19 @@
 # ryan-culverts
 
-`ryan-culverts` is an independent Python library for SI culvert hydraulics. It is built
-from primary hydraulic references and checked against analytical fixtures and published
-examples.
+`ryan-culverts` calculates culvert headwater, discharge and rating curves in SI units
+using FHWA HDS-5 methods. You can model individual barrels, mixed culvert groups and
+roadway overtopping.
 
-The alpha release supports circular, horizontal and vertical elliptical, and box barrels,
-mixed culvert groups, rating curves, and roadway overtopping within documented method
-limits. [Release notes](releases/README.md)
+## HY-8 comparisons
 
-## Start here
+The 20 single-barrel benchmarks against FHWA HY-8 8.0.1.2 cover circular concrete pipes,
+circular corrugated steel pipes and concrete box culverts. The largest headwater
+differences were 0.012 m across the 11 circular concrete cases and 0.057 m across
+the five concrete box cases. High-head corrugated steel cases showed larger differences.
+The [validation guide](validation.md) gives the tested flows, tailwaters and results.
 
-| Install | Build |
-| --- | --- |
-| Install a verified wheel and confirm the supported Python version. [Packaging and installation](packaging.md) | Find inputs, solver entry points, result types, and lower-level methods. [API reference](api.md) |
+## Using the library
 
-| Validate | Track changes |
-| --- | --- |
-| Understand the evidence, limitations, and provisional engineering status. [Validation boundary](validation.md) | Review compatibility policy and user-visible changes. [Public API policy](public_api.md) · [Changelog](changelog.md) |
-
-## Engineering status
-
-The validation guide documents the configurations and flow ranges benchmarked to date.
-For design use, verify the method's applicability and check results for the proposed
-crossing and flow conditions. See the [validation guide](validation.md) and the
-[computational basis](computational_basis.md).
+- [Installation](packaging.md) and [release notes](releases/README.md).
+- [API reference](api.md) for inputs, solvers and results.
+- [Computational basis](computational_basis.md) for the methods and their limits.

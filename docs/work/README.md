@@ -27,6 +27,11 @@ On Python 3.14.6, `python -m pytest -q` passed all 658 tests.
 An isolated PyPI install imported version 26.11.24.1 outside the checkout.
 The PR changes documentation only. No new HY-8 comparison or candidate wheel build was run locally.
 
+The PR #44 follow-up checked the circular-pipe and concrete-box figures against the
+retained 20-case HY-8 comparison. The README example printed `50.850 m` using the
+published 26.11.24.1 wheel. All 658 tests passed on Python 3.12.16. Markdown lint,
+the strict MkDocs build and the Git whitespace check passed.
+
 ## Historical validation handoffs
 
 The entries below preserve dated execution evidence and the status at each handoff.

@@ -2,8 +2,8 @@
 
 ## Published package
 
-`ryan-culverts` is an alpha release for integration testing. PyPI lists the current
-version, Python requirement, release history, and installable pure-Python wheel.
+PyPI provides the pure-Python wheel, release history and Python requirements.
+Version 26.11.24.1 carries the PyPI development-status classifier `Alpha`.
 Versioned release records are also available on GitHub. [PyPI](https://pypi.org/project/ryan-culverts/) |
 [GitHub Releases](https://github.com/Chain-Frost/ryan-culverts/releases)
 
