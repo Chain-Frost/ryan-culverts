@@ -15,6 +15,19 @@ migrated task by editing a legacy CS `Owner` field, and do not infer current iss
 from a CS table entry. If an issue links to a CS section, treat that section as background
 context unless the issue explicitly says otherwise.
 
+## December package release
+
+Owner: Unassigned.
+
+PR #44 adds Python 3.15 support and removes the optional PyPI development-status
+classifier. A clean CPython 3.15.2 environment installed the candidate wheel and
+reproduced the README headwater of 50.850 m. All 658 tests passed on CPython 3.15.2.
+The public API deprecation policy and hydraulic method limits still apply.
+
+The PR and tag rulesets use different installed-wheel check names. The same three
+platform jobs report the required PR names on Python 3.11 and the required release-tag
+names on Python 3.14. Windows also tests the installed wheel on Python 3.15.
+
 ## Documentation handoff
 
 Documentation refresh (2026-12-08). Owner: Unassigned. Local verification complete.
@@ -25,7 +38,7 @@ On Python 3.14.6, `python -m pytest -q` passed all 658 tests.
 `python -m pyright` (zero diagnostics), `python -m pymarkdown -d MD013 scan -r README.md docs AGENTS.md`,
 `python -m mkdocs build --strict`, and `git diff --check` passed.
 An isolated PyPI install imported version 26.11.24.1 outside the checkout.
-The PR changes documentation only. No new HY-8 comparison or candidate wheel build was run locally.
+This earlier documentation revision used the retained HY-8 comparisons and published wheel.
 
 The PR #44 follow-up checked the circular-pipe and concrete-box figures against the
 retained 20-case HY-8 comparison. The README example printed `50.850 m` using the

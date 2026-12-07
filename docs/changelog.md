@@ -3,6 +3,13 @@
 This file records user-visible changes. Detailed validation evidence remains in
 [progress](progress.md) and the maintained [release notes](releases/README.md).
 
+## 2026-12-08
+
+- Added Python 3.15 support. The minimum supported version remains Python 3.11.
+- Updated the PyPI description with a runnable headwater example and the scope of the
+  HY-8 comparisons for circular pipes and concrete boxes.
+- Removed the optional development-status classifier from the wheel metadata.
+
 ## 26.11.24.1 - 2026-11-24
 
 Highlights since the previous documented release. The published wheel and release

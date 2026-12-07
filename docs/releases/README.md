@@ -1,25 +1,16 @@
 # Release notes
 
-## Published package
-
-PyPI provides the pure-Python wheel, release history and Python requirements.
-Version 26.11.24.1 carries the PyPI development-status classifier `Alpha`.
-Versioned release records are also available on GitHub. [PyPI](https://pypi.org/project/ryan-culverts/) |
-[GitHub Releases](https://github.com/Chain-Frost/ryan-culverts/releases)
-
-Python 3.11 through 3.14 are supported. The published wheel carries its own release
-version. The source checkout declares a baseline version, and [release automation](../pypi_publishing.md)
-stamps the release tag into a temporary build checkout.
-
 ## Installation
 
-```powershell
+```shell
 python -m pip install ryan-culverts
 ```
 
-The Python import is `culvert_solver`. See the [packaging guide](../packaging.md) for
-development installs and local wheel builds. The Sustainable Use License 1.0 applies.
-See the packaged `LICENSE` file.
+Use Python 3.11 through 3.15 and import `culvert_solver`.
+
+[PyPI releases](https://pypi.org/project/ryan-culverts/#history) ·
+[GitHub releases](https://github.com/Chain-Frost/ryan-culverts/releases) ·
+[Changelog](../changelog.md)
 
 ## Included capability
 

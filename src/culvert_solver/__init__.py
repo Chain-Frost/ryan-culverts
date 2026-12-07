@@ -1,8 +1,4 @@
-"""Independent, early-stage culvert hydraulics library.
-
-The package exposes internally tested geometry and hydraulic components through
-provisional combined solvers. External engineering validation is not yet complete.
-"""
+"""Steady-flow culvert hydraulics in SI units using FHWA HDS-5 methods."""
 
 from ._version import __version__
 from .channel.geometry import (

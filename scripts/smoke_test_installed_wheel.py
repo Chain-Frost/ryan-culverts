@@ -37,6 +37,18 @@ def main() -> int:
     if abs(geometry.area(0.5) - geometry.area_full / 2.0) > 1e-12:
         msg = "Installed-wheel public geometry calculation failed."
         raise RuntimeError(msg)
+    barrel = cs.CulvertBarrel(
+        geometry=geometry,
+        material=cs.CONCRETE_PIPE,
+        length=25.0,
+        inlet_invert=50.0,
+        outlet_invert=49.5,
+        roughness=0.012,
+    )
+    result = cs.solve_barrel_hydraulics(barrel, discharge=1.0, tailwater=49.5)
+    if f"{result.headwater_elevation:.3f}" != "50.850":
+        msg = f"Expected README headwater of 50.850 m, got {result.headwater_elevation} m."
+        raise RuntimeError(msg)
     print(f"Installed-wheel smoke test passed for ryan-culverts {cs.__version__}.")
     return 0
 

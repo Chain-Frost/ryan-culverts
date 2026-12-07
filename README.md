@@ -16,7 +16,7 @@ steel pipes.
 python -m pip install ryan-culverts
 ```
 
-Python 3.11 through 3.14 are supported. Import the package as `culvert_solver`.
+Python 3.11 through 3.15 are supported. Import the package as `culvert_solver`.
 
 ## Example
 

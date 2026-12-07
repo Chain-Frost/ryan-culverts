@@ -27,14 +27,15 @@ on the same Perth calendar date. [PyPI](https://pypi.org/project/ryan-culverts/)
 
 ## Python support policy
 
-Python 3.11, 3.12, 3.13 and 3.14 are supported. Metadata declares `requires-python >=3.11`.
+Python 3.11 through 3.15 are supported. Metadata declares `requires-python >=3.11`.
 Ruff and Pyright target the minimum supported version so maintenance does not
 accidentally introduce a requirement for a newer interpreter.
 
 The Windows `verify` job runs repository checks on Python 3.11. The Windows
-compatibility job uses Python 3.11 for pull requests and Python 3.11 and 3.14 for pushes
-to `main`. It runs compilation, strict typing, tests, a package build, and `pip check`.
-Python 3.12 and 3.13 remain supported between the routinely tested endpoints.
+compatibility job uses Python 3.15 for pull requests and Python 3.14 and 3.15 for pushes
+to `main`. It runs compilation, strict typing, tests, a package build and `pip check`.
+On Python 3.15 it also installs the wheel and runs the README headwater calculation
+through the public API outside the source tree.
 
 Windows, Linux, and macOS jobs smoke-test standalone and vendored wheels outside the
 source tree on Python 3.11 for pull requests and Python 3.14 for pushes to `main`.
