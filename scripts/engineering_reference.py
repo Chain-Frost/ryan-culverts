@@ -50,7 +50,9 @@ def render_engineering_parameters() -> str:
     for material in (CONCRETE_PIPE, CONCRETE_BOX, CORRUGATED_STEEL, SMOOTH_HDPE):
         selection = resolve_manning_roughness(material, allow_documented_fallback=True)
         source = selection.source
-        assert source is not None
+        if source is None:
+            msg = f"Missing roughness source for {material.name}."
+            raise ValueError(msg)
         policy = (
             "Contextual lookup; generic opt-in only"
             if material.contextual_roughness_required
@@ -62,31 +64,23 @@ def render_engineering_parameters() -> str:
             (
                 material.name,
                 str(selection.value),
-                f"{material.range_n[0]}–{material.range_n[1]}",
+                f"{material.range_n[0]} to {material.range_n[1]}",
                 policy,
                 source_id(source),
                 source_id(material.reference),
             )
         )
 
-    lookup = {
-        (row.nominal_diameter_mm, row.corrugation): row.manning_n
-        for row in MRWA_CSP_MANNING_TABLE
-    }
+    lookup = {(row.nominal_diameter_mm, row.corrugation): row.manning_n for row in MRWA_CSP_MANNING_TABLE}
     diameters = sorted({diameter for diameter, _ in lookup})
     corrugations = tuple(CspCorrugation)
     csp_rows: list[tuple[str, ...]] = []
     for diameter in diameters:
-        selection = resolve_manning_roughness(
-            CORRUGATED_STEEL, nominal_diameter_mm=diameter
-        )
+        selection = resolve_manning_roughness(CORRUGATED_STEEL, nominal_diameter_mm=diameter)
         csp_rows.append(
             (
                 str(diameter),
-                *(
-                    str(lookup.get((diameter, corrugation), "—"))
-                    for corrugation in corrugations
-                ),
+                *(str(lookup.get((diameter, corrugation), "—")) for corrugation in corrugations),
                 str(selection.value),
             )
         )
@@ -116,10 +110,7 @@ def render_engineering_parameters() -> str:
         HORIZONTAL_ELLIPSE_LOSS_SQUARE_EDGE,
         VERTICAL_ELLIPSE_LOSS_SQUARE_EDGE,
     )
-    loss_rows = [
-        (item.name, str(item.ke), item.shape.value, source_id(item.reference))
-        for item in entrance_records
-    ]
+    loss_rows = [(item.name, str(item.ke), item.shape.value, source_id(item.reference)) for item in entrance_records]
     defaults = DEFAULT_SOLVER_CONFIGURATION
     default_rows = [
         (label, inlet.name, entrance.name, str(entrance.ke))
@@ -143,7 +134,9 @@ def render_engineering_parameters() -> str:
     ]
     exit_selection = STANDARD_EXIT_LOSS_SELECTION
     exit_source = exit_selection.source
-    assert exit_source is not None
+    if exit_source is None:
+        msg = "Missing standard exit-loss source."
+        raise ValueError(msg)
     sections = [
         "## Material roughness",
         "Manning roughness is in s/m^(1/3). User overrides take precedence. The typical values are not acceptance limits.",
