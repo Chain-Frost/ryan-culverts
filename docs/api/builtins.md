@@ -3,6 +3,8 @@
 Standard records are explicit, inspectable inputs. Their attached source records and
 applicability limits remain part of the engineering contract.
 
+<!-- generated-engineering-parameters -->
+
 ::: culvert_solver
     options:
       members:
