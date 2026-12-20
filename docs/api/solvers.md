@@ -10,6 +10,41 @@ Inverse discharge-for-headwater helpers accept the same contract and solve the c
 tailwater rating curve also bounds the admissible inverse-flow search; the solver never
 clamps or extrapolates that boundary.
 
+## Checking a crossing rating
+
+A crossing point reports the requested discharge and a signed `discharge_residual`
+in m³/s. A positive value means the culverts and roadway together convey more than
+requested. A numerical convergence failure raises `ConvergenceError` with a note
+identifying the requested flow. The function returns no partial curve. Inspect the
+status and warnings separately for hydraulic limitations even when flow balances.
+
+Pass `retain_results=True` to keep each original solution with the sorted point.
+This uses additional memory for profiles and requires no additional solves. For
+example, given a configured `crossing` and a tailwater elevation on its datum:
+
+```python
+from culvert_solver import generate_crossing_rating_curve
+
+curve = generate_crossing_rating_curve(crossing, discharges=[0.2, 0.62], tailwater=50.4, retain_results=True)
+for point in curve.points:
+    print(point.discharge, point.discharge_residual, point.status, point.warnings)
+    result = point.crossing_result
+    if result is None:
+        continue
+    print(result.headwater_convergence, result.applicability_notices)
+    for group in result.group_results:
+        barrel = group.barrel_result
+        print(group.discharge_convergence, barrel.convergence)
+        print(barrel.inlet_coefficient_selection, barrel.entrance_loss_selection)
+        print(barrel.exit_loss_selection, barrel.adopted_roughness, barrel.roughness_source)
+```
+
+By default `crossing_result` is `None`. Standalone barrel points also leave
+`discharge_residual` unset. Direct equal splits have no numerical crossing or
+group root record. Inactive groups can lack adopted coefficients.
+
+## Functions
+
 ::: culvert_solver
     options:
       members:

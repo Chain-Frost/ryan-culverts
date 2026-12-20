@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 from .._validation import finite, positive_integer
 from ..constants import GRAVITATIONAL_ACCELERATION
-from ..exceptions import InvalidInputError
+from ..exceptions import ConvergenceError, InvalidInputError
 from ..inlet_control.coefficients import InletCoefficients
 from ..models.barrel import CulvertBarrel
 from ..models.crossing import CulvertCrossing
@@ -32,6 +32,9 @@ class RatingCurvePoint:
     curve, or above the lowest outlet invert for a crossing curve. A Manning
     boundary's channel normal depth is separately retained as
     ``tailwater_resolution.depth`` relative to its channel invert.
+    Crossing points report the signed flow balance in m³/s. The optional
+    crossing result retains the exact per-group evidence from that solve.
+    Both fields are absent (None) on standalone barrel points.
     """
 
     discharge: float
@@ -45,6 +48,8 @@ class RatingCurvePoint:
     warnings: tuple[HydraulicWarning, ...] = ()
     tailwater_resolution: TailwaterResolution | None = None
     status: HydraulicResultStatus = HydraulicResultStatus.VALID
+    discharge_residual: float | None = None
+    crossing_result: CrossingHydraulicResult | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -182,6 +187,7 @@ def generate_crossing_rating_curve(
     *,
     configuration: SolverConfiguration | None = None,
     g: float = GRAVITATIONAL_ACCELERATION,
+    retain_results: bool = False,
 ) -> RatingCurveResult:
     """Generate a rating curve for a multi-group road crossing across specified discharges.
 
@@ -199,11 +205,23 @@ def generate_crossing_rating_curve(
     g : float, default=GRAVITATIONAL_ACCELERATION
         Gravitational acceleration (m/s²).
 
+    retain_results : bool, default=False
+        Retain each original crossing result, including group coefficient selections,
+        profiles and convergence records. This increases memory use for large curves.
+
+    Raises:
+    ------
+    ConvergenceError
+        If a crossing solve fails, no partial curve is returned.
+
     Returns:
     -------
     RatingCurveResult
         Rating curve points sorted by discharge.
     """
+    if type(retain_results) is not bool:
+        msg = "retain_results must be a boolean."
+        raise InvalidInputError(msg)
     if not discharges:
         msg = "discharges must contain at least one value."
         raise InvalidInputError(msg)
@@ -215,13 +233,17 @@ def generate_crossing_rating_curve(
             msg = "all discharge values must be strictly positive."
             raise InvalidInputError(msg)
 
-        c_res: CrossingHydraulicResult = solve_crossing_hydraulics(
-            crossing=crossing,
-            total_discharge=q,
-            tailwater=tailwater,
-            configuration=configuration,
-            g=g,
-        )
+        try:
+            c_res: CrossingHydraulicResult = solve_crossing_hydraulics(
+                crossing=crossing,
+                total_discharge=q,
+                tailwater=tailwater,
+                configuration=configuration,
+                g=g,
+            )
+        except ConvergenceError as exc:
+            exc.add_note(f"Crossing rating curve failed at total discharge {q} m³/s.")
+            raise
 
         # Report the maximum active outlet velocity. A multi-group point is explicitly
         # mixed when active groups do not share one control or regime.
@@ -262,6 +284,8 @@ def generate_crossing_rating_curve(
             warnings=point_warnings,
             tailwater_resolution=c_res.tailwater_resolution,
             status=c_res.status,
+            discharge_residual=c_res.discharge_residual,
+            crossing_result=c_res if retain_results else None,
         )
         pts.append(pt)
 

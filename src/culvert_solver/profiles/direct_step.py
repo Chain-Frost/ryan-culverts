@@ -28,7 +28,11 @@ from ..outlet_control.losses import (
     EntranceLossCoefficient,
 )
 
+STEEP_PROFILE_STEPS = 25
 _PROFILE_ROOT_TOLERANCES = RootTolerances(x_abs=1e-6, x_rel=1e-8)
+# On a nearly flat S1 rating, a micrometre of inlet-depth rounding can
+# dominate the entire driving head. Resolve this boundary separately.
+_S1_INLET_TOLERANCES = RootTolerances(x_abs=1e-10, x_rel=1e-12)
 
 
 @dataclass(frozen=True, slots=True)
@@ -318,7 +322,7 @@ def compute_steep_inlet_control_profile(
     barrel: CulvertBarrel,
     discharge: float,
     tailwater: TailwaterCondition | float,
-    num_steps: int = 25,
+    num_steps: int = STEEP_PROFILE_STEPS,
     g: float = GRAVITATIONAL_ACCELERATION,
 ) -> InletControlProfile:
     """Resolve S2, swept-out-jump, in-barrel JS1, or inlet-reaching S1 flow.
@@ -643,7 +647,9 @@ def compute_backwater_profile(
                         function=res_func,
                         lower=y_bracket_lo,
                         upper=y_bracket_hi,
-                        tolerances=_PROFILE_ROOT_TOLERANCES,
+                        tolerances=(
+                            _S1_INLET_TOLERANCES if curve_type is ProfileCurve.S1 else _PROFILE_ROOT_TOLERANCES
+                        ),
                     )
                     y_inlet: float = root_res.root
                     convergence.append(

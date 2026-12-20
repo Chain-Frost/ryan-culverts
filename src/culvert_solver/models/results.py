@@ -61,6 +61,7 @@ _WARNING_RESULT_STATUS: dict[HydraulicWarningCode, HydraulicResultStatus] = {
     HydraulicWarningCode.INLET_CONTROL_HIGH_HEAD_EXTENSION: HydraulicResultStatus.VALID_WITH_ADVISORY,
     HydraulicWarningCode.INLET_CONTROL_EXTREME_HEADWATER: HydraulicResultStatus.VALID_WITH_ADVISORY,
     HydraulicWarningCode.INLET_OUTLET_DEPTH_APPROXIMATION: HydraulicResultStatus.APPROXIMATE,
+    HydraulicWarningCode.CONTROL_TRANSITION_UNRESOLVED: HydraulicResultStatus.UNRESOLVED,
     HydraulicWarningCode.MIXED_FLOW_NOT_RESOLVED: HydraulicResultStatus.UNRESOLVED,
 }
 _RESULT_STATUS_PRIORITY: dict[HydraulicResultStatus, int] = {
@@ -247,3 +248,8 @@ class CrossingHydraulicResult:
     def roadway_discharge(self) -> float:
         """Roadway-overtopping discharge, or zero when no roadway flow is active."""
         return 0.0 if self.roadway_result is None else self.roadway_result.discharge
+
+    @property
+    def discharge_residual(self) -> float:
+        """Signed culvert plus roadway flow minus requested discharge in m³/s."""
+        return self.culvert_discharge + self.roadway_discharge - self.total_discharge

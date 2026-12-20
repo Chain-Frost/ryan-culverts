@@ -45,7 +45,7 @@ There is no compatibility layer for the retired `culvertflow` package.
 | `solver.barrel` | Single-barrel culvert hydraulic solver generating BarrelHydraulicResult |
 | `solver.group` | Culvert group hydraulic solver scaling identical parallel barrels |
 | `solver.crossing` | Multi-group crossing solver finding common upstream headwater elevation |
-| `solver.rating_curve` | Monotonic rating curve generator for barrels and crossings |
+| `solver.rating_curve` | Discharge-sorted rating curve generator for barrels and crossings |
 | `numerical.roots` | Bounded scalar bisection (`solve_bracketed`) and Brent's method (`solve_brent`) |
 | `numerical.tolerances` | Independent-variable and residual tolerances |
 | `units.conversion` | Positive dimension conversion from mm to m |
@@ -196,7 +196,7 @@ provenance; callers therefore do not need to inspect package globals to audit de
 
 Numerically solved critical and normal depths retain their `RootResult`. Barrel results
 also expose labelled `ConvergenceRecord` entries for applicable depth, profile-boundary,
-and hydraulic-jump roots, while multi-group crossing results retain the common-headwater
+and hydraulic-jump roots, while iteratively solved crossings retain the common-headwater
 root and each active group's discharge root. Analytical, capacity-boundary, fast-path,
 inactive, and documented interpolation-fallback outcomes have no fabricated root record.
 The actual free-surface or inlet-control profile used by regime selection is retained on

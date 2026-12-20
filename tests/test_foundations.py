@@ -178,3 +178,18 @@ def test_source_record_requires_specific_provenance() -> None:
     for record, field_name, value in records:
         with pytest.raises(FrozenInstanceError):
             setattr(record, field_name, value)
+
+
+def test_brent_rejects_discontinuous_balance_at_machine_resolution() -> None:
+    """Adjacent endpoints with opposite signs do not establish flow continuity."""
+    lower = 1.0
+    upper = math.nextafter(lower, math.inf)
+    with pytest.raises(ConvergenceError, match="resolution") as failure:
+        solve_brent(
+            lambda x: -0.04 if x == lower else 0.02,
+            lower,
+            upper,
+            tolerances=RootTolerances(residual_abs=1e-7),
+        )
+    assert failure.value.bracket == (lower, upper)
+    assert failure.value.iterations == 1

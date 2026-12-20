@@ -9,6 +9,49 @@ logic. Independent evidence remains limited for water-surface profiles, hydrauli
 and transitions between free-surface and pressurised flow. For design use, verify the
 method's applicability and check results for the proposed crossing and flow conditions.
 
+## Crossing continuity and control transitions
+
+The December 2026 audit used a 1 m concrete pipe, 25 m length, Manning n of
+0.012 and inverts 50 and 49.5 m. At tailwater 50.4 m, two single groups
+previously conveyed 0.579962 m³/s for a request of 0.620 m³/s. Direct sharing
+now returns 0.310 m³/s per pipe. The point remains hydraulically unresolved.
+The same head occurs on the other branch at about 0.189725 m³/s per pipe.
+A small mass residual alone cannot establish a unique capacity.
+
+Tests cover equivalent grouping, vertical translations through 2,000 m, unequal
+pipes, dry and overtopped roads, a deliberately corrupted final balance and six
+ambiguous inverse targets. Regression pairs are witnesses of nonuniqueness,
+not reference answers for physical capacity. See the
+[computational basis](computational_basis.md#crossing-continuity-and-inverse-capacity).
+
+The offline replay uses the same 20 standard case definitions as the executable
+comparison. Historical CSVs remain unchanged. Three differences merit attention.
+
+- `cc-mid-q-s1-tw` now carries `control_transition_unresolved`. At a tailwater
+  of 10.7 m the model predicts essentially the same headwater at 1.0 and
+  1.16530 m³/s. The S1 inlet precision change shifted headwater by about 0.023 µm.
+- `cc-mid-q-shallow-submerged-tw` increased by about 1.21 µm in headwater.
+- `cc-high-q-shallow-submerged-tw` moved the jump station upstream by about
+  1.38 mm. For both shallow-submergence cases the tests replay the former
+  crown clearance against saved values and separately compare the new calculation
+  with a near-crown limit using a clearance of 1e-12 times the rise.
+
+Roadway tests replay historical wetted lengths at the stored headwater and
+independently calculate interval boundaries at the current solved stage.
+These are offline regression checks. No new executable result is implied.
+
+On Linux CPython 3.12.16 the audit revision passed 722 tests, Ruff lint and format,
+strict Pyright, Markdown lint, strict MkDocs and the installed-wheel smoke check.
+The installed wheel reproduced zero imbalance for both 0.04 and 0.62 m³/s at
+inlet elevations 0, 50, 1,000 and 2,000 m. All six ambiguous inverse targets raised
+`ConvergenceError`.
+
+A further installed-wheel sweep used the same pipe with slopes 0, 0.001, 0.005 and
+0.02, tailwater depths 0, 0.3, 0.6, 0.9, 1 and 1.2 m above the outlet invert,
+and flows from 0.01 to 3 m³/s in 0.01 m³/s increments. Of 7,200 points, 234 had
+unresolved status. Both adjacent points at each of the five headwater decreases
+larger than 1e-6 m were flagged. This discrete check cannot exclude other overlaps.
+
 ## Manning channel tailwater fixtures
 
 CS-029's first bounded increment adds hand-calculated SI fixtures for rectangular,

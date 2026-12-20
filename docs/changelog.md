@@ -3,6 +3,18 @@
 This file records user-visible changes. Detailed validation evidence remains in
 [progress](progress.md) and the maintained [release notes](releases/README.md).
 
+## Unreleased
+
+- Crossings check flow balance across all culverts and the roadway. Identical
+  barrels share flow directly when there is no roadway overflow. This path has no
+  iterative crossing or group root records.
+- Forward results flag possible overlap between steep backwater and inlet-control
+  branches as `unresolved`. Inverse helpers raise `ConvergenceError` for detected
+  ambiguity. Review the [transition limits](computational_basis.md#steep-control-transitions)
+  before inferring capacity.
+- Crossing rating points include the signed flow balance. Pass `retain_results=True`
+  to [inspect each original crossing solution](api/solvers.md#checking-a-crossing-rating).
+
 ## 2026-12-08
 
 - Added Python 3.15 support. All 658 tests passed on CPython 3.15.2 on Windows and

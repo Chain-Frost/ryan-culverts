@@ -183,11 +183,17 @@ def solve_brent(
         cond4 = mflag and abs(b - c) < tol
         cond5 = (not mflag) and abs(c - d) < tol
 
-        if cond1 or cond2 or cond3 or cond4 or cond5:
+        if cond1 or cond2 or cond3 or cond4 or cond5 or s == b:
             s = _safe_midpoint(a, b)
             mflag = True
         else:
             mflag = False
+
+        # A discontinuity can keep a nonzero residual even after the two
+        # endpoints become adjacent floats. Avoid repeating expensive solves.
+        if s in (a, b):
+            msg = f"Floating-point resolution prevents convergence (best residual {fb:g})."
+            raise ConvergenceError(msg, bracket=(min(a, b), max(a, b)), iterations=iteration)
 
         fs = finite(value=function(s), name="function(evaluation)")
         if fs == 0:
@@ -206,14 +212,6 @@ def solve_brent(
         if abs(fa) < abs(fb):
             a, b = b, a
             fa, fb = fb, fa
-
-        if a == b or abs(b - a) == 0.0:
-            msg = "Floating-point resolution prevents the requested convergence."
-            raise ConvergenceError(
-                msg,
-                bracket=(min(a, b), max(a, b)),
-                iterations=iteration,
-            )
 
     raise ConvergenceError(
         message="Root solver exhausted its iteration limit.",
