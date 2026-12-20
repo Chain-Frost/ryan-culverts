@@ -274,6 +274,29 @@ evaluation. Fixed-stage inputs retain the earlier direct inverse path. For a bou
 rating curve, the supplied discharge endpoints are hard root bounds; a target outside them
 fails rather than freezing, clamping, or extrapolating stage.
 
+### Crossing continuity and inverse capacity
+
+Identical barrels, including barrels with different asset labels, share discharge
+equally when the road is absent or dry. The solver preserves the original groups
+and their barrel records. This assumes uniform approach conditions. Other crossings
+solve for head above a local lower bound so that moving the elevation datum does
+not scale the convergence tolerance. The reported stage and bracket remain absolute.
+
+With requested discharge `Q` in m³/s, the final absolute flow imbalance must be at
+most `min(1e-7 + 1e-6 * Q, 0.001 * Q)` m³/s. The low-flow cap prevents accepting a
+dry result for a small positive request. The independent check sums all group flows
+and roadway overflow. A supported submergence endpoint within this budget retains
+the actual residual. A smaller discharge outside that budget remains unsupported.
+These are numerical checks. They do not describe accuracy against measured flows.
+
+Inverse roots require a headwater residual within 1e-6 m as well as discharge
+bracket convergence. A crossing can sample trial stages on different sides of a
+transition. The accepted inverse solution must pass the ambiguity check. A sampled
+reversal across the target or an unresolved control transition at the solution
+raises `ConvergenceError`. A finite set of samples cannot establish global uniqueness.
+
+### Steep control transitions
+
 For HDS-5 Section 3.5 steep-slope inlet-control cases, the solver routes an S2 profile
 downstream from immediately below critical depth toward normal depth. Tailwater no higher
 than normal depth directly implies a swept-out jump. For higher sub-crown tailwater, the
@@ -288,6 +311,23 @@ inlet, its free-surface outlet-control headwater remains a physical candidate. T
 still does not resolve all mixed free-surface/pressurised Type 6/7 cases, so the combined
 solver remains provisional rather than engineering accepted. See [progress](progress.md)
 and [validation](validation.md) for the remaining gates.
+
+At a fixed tailwater the empirical inlet curve can overlap the inlet-reaching
+S1 backwater curve. At the critical inlet limit the entrance balance gives
+`yc + (1 + Ke) * Vc² / (2g)`. The solver screens S1 points using the discharge
+at the same empirical inlet head. For JS1 points it probes the corresponding
+critical entrance balance. It recomputes the free reach at the probe discharge
+and checks whether the backwater reaches the inlet. A possible overlap or a
+failed probe sets `control_transition_unresolved`. Forward results preserve the
+calculated head and profile for inspection. Do not interpolate a capacity through
+this interval. Independent evidence is still needed to select the physical branch.
+
+A near-horizontal discharge versus head response makes low-flow inversion
+sensitive to small errors in inlet depth. S1 inlet depth uses a separate absolute
+root tolerance of 1e-10 m. To evaluate the free reach just below a submerged crown,
+the clearance is four times the larger floating-point spacing of crown elevation
+and barrel rise. A geometric offset proportional to rise could exceed the entire
+driving head at low flow.
 
 For outlet-controlled M2 flow that reaches the crown before the inlet, the upstream
 remainder is continued as a full-section reach. Its headwater is the transition-section

@@ -203,13 +203,8 @@ def test_multi_group_crossing_equal_sharing() -> None:
     assert c_res.group_results[1].total_discharge == pytest.approx(4.0, abs=1e-3)
     assert c_res.group_results[0].barrel_discharge == pytest.approx(2.0, abs=1e-3)
     assert c_res.group_results[1].barrel_discharge == pytest.approx(2.0, abs=1e-3)
-    assert c_res.headwater_convergence is not None
-    assert c_res.headwater_convergence.calculation is ConvergenceCalculation.CROSSING_HEADWATER
-    assert c_res.headwater_convergence.result.root == c_res.headwater_elevation
-    for group_result in c_res.group_results:
-        assert group_result.discharge_convergence is not None
-        assert group_result.discharge_convergence.calculation is ConvergenceCalculation.BARREL_DISCHARGE
-        assert group_result.discharge_convergence.result.root == pytest.approx(group_result.barrel_discharge)
+    assert c_res.headwater_convergence is None
+    assert all(group.discharge_convergence is None for group in c_res.group_results)
 
 
 def test_identical_crossing_matches_independent_conservation_fixture() -> None:
@@ -289,6 +284,13 @@ def test_multi_group_crossing_different_inverts() -> None:
     assert q1 > 0
     assert q2 > 0
     assert (q1 + q2) == pytest.approx(high_q, abs=1e-3)
+    assert c_res_high.headwater_convergence is not None
+    assert c_res_high.headwater_convergence.calculation is ConvergenceCalculation.CROSSING_HEADWATER
+    assert c_res_high.headwater_convergence.result.root == c_res_high.headwater_elevation
+    for group_result in c_res_high.group_results:
+        assert group_result.discharge_convergence is not None
+        assert group_result.discharge_convergence.calculation is ConvergenceCalculation.BARREL_DISCHARGE
+        assert group_result.discharge_convergence.result.root == pytest.approx(group_result.barrel_discharge)
 
 
 def test_crossing_validation_errors() -> None:

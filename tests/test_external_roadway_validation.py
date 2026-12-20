@@ -88,11 +88,32 @@ def test_retained_crossings_conserve_flow_and_reproduce_local_segments(row: dict
     assert sum(s.discharge for s in result.roadway_result.segment_results) == pytest.approx(result.roadway_discharge)
     retained = json.loads(_text(row, "local_segments_json"))
     assert len(retained) == len(result.roadway_result.segment_results)
-    for segment, evidence in zip(result.roadway_result.segment_results, retained, strict=True):
+    # Linear crest wet lengths change with stage. Replay the saved lengths
+    # at their original stage and independently check the new wet boundaries.
+    replay = calculate_roadway_overtopping(_roadway(row), _number(row, "local_headwater_m"), tailwater)
+    points = json.loads(_text(row, "points_json"))
+    for segment, historical, evidence in zip(
+        result.roadway_result.segment_results, replay.segment_results, retained, strict=True
+    ):
         assert segment.discharge == pytest.approx(evidence["discharge"], abs=1e-5)
         assert segment.unit_discharge * segment.effective_length == pytest.approx(segment.discharge)
         assert segment.physical_interval_length > 0.0
-        assert segment.physical_interval_length == pytest.approx(evidence["physical_interval_length"])
+        assert historical.physical_interval_length == pytest.approx(evidence["physical_interval_length"])
+        assert historical.discharge == pytest.approx(evidence["discharge"], abs=1e-10)
+        station, elevation = points[segment.source_interval_index]
+        end, top = points[segment.source_interval_index + 1]
+        boundaries = [station, end]
+        boundaries.extend(
+            station + (level - elevation) * (end - station) / (top - elevation)
+            for level in (result.headwater_elevation, tailwater)
+            if min(elevation, top) < level < max(elevation, top)
+        )
+        assert segment.interval_start_station == pytest.approx(
+            max(x for x in boundaries if x < segment.integration_station)
+        )
+        assert segment.interval_end_station == pytest.approx(
+            min(x for x in boundaries if x > segment.integration_station)
+        )
         assert segment.flow_state.value == evidence["flow_state"]
         assert segment.integration_source.source_id == evidence["integration_source"]["source_id"]
     external_closure = _number(row, "hy8_culvert_m3s") + _number(row, "hy8_roadway_m3s") - _number(row, "hy8_total_m3s")

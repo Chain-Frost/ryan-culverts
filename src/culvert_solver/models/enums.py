@@ -100,6 +100,7 @@ class HydraulicWarningCode(StrEnum):
     INLET_CONTROL_HIGH_HEAD_EXTENSION = "inlet_control_high_head_extension"
     INLET_CONTROL_EXTREME_HEADWATER = "inlet_control_extreme_headwater"
     INLET_OUTLET_DEPTH_APPROXIMATION = "inlet_outlet_depth_approximation"
+    CONTROL_TRANSITION_UNRESOLVED = "control_transition_unresolved"
     MIXED_FLOW_NOT_RESOLVED = "mixed_flow_not_resolved"
 
 

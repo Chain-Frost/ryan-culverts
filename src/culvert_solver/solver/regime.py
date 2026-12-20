@@ -1,10 +1,11 @@
 """Hydraulic regime selection and governing solution for a single culvert barrel."""
 
+import math
 from dataclasses import replace
 
 from .._validation import finite
 from ..constants import GRAVITATIONAL_ACCELERATION
-from ..exceptions import InvalidInputError
+from ..exceptions import ConvergenceError, InvalidInputError
 from ..hydraulics.critical import CriticalDepthResult, calculate_critical_depth
 from ..hydraulics.normal import NormalDepthResult, calculate_normal_depth
 from ..hydraulics.primitives import cross_section_velocity
@@ -25,6 +26,7 @@ from ..models.results import (
     HydraulicWarning,
 )
 from ..models.tailwater import TailwaterCondition
+from ..numerical.roots import solve_brent
 from ..outlet_control.full_flow import (
     FullFlowOutletResult,
     calculate_downstream_full_flow_length,
@@ -36,14 +38,79 @@ from ..outlet_control.partial_flow import (
     calculate_partial_flow_outlet_headwater,
 )
 from ..profiles.direct_step import (
+    STEEP_PROFILE_STEPS,
     InletControlProfile,
     WaterSurfaceProfile,
+    compute_backwater_profile,
     compute_steep_inlet_control_profile,
 )
 from ..references.models import SourceReference
 from ..solver.resolvers import EntranceLossSelection, InletCoefficientSelection
 from .config import SolverConfiguration
 from .resolvers import resolve_entrance_loss_coefficient, resolve_inlet_coefficients
+
+
+def _free_reach(barrel: CulvertBarrel, downstream_full_length: float) -> tuple[CulvertBarrel, float]:
+    """Locate the free reach and the sub-crown boundary used by the mixed solver."""
+    length = barrel.length - downstream_full_length
+    reach = replace(barrel, length=length, outlet_invert=barrel.inlet_invert - barrel.slope * length)
+    # Stay strictly below the crown even after subtracting the invert. A
+    # geometric offset can consume the entire driving head at low discharges.
+    clearance = 4.0 * max(math.ulp(reach.outlet_crown), math.ulp(reach.geometry.rise))
+    return reach, reach.outlet_crown - clearance
+
+
+def _transition_overlap(
+    barrel: CulvertBarrel,
+    q: float,
+    tw: float,
+    hw_depth: float,
+    curve: ProfileCurve,
+    coefficients: InletCoefficients,
+    ke: float,
+    g: float,
+) -> bool:
+    """Screen for overlapping S1 and inlet-control branches at the same fixed stage.
+
+    At the critical inlet limit of S1 the entrance balance is Ec + Ke Vc²/(2g).
+    The empirical inlet curve can require less head there. For a given head, test
+    the opposite limit of this interval without recursively solving a barrel.
+    This is a warning screen, not a replacement headwater or proof of uniqueness.
+    """
+    if curve is ProfileCurve.S1:
+
+        def inlet_residual(flow: float) -> float:
+            result = calculate_inlet_control_headwater(barrel, flow, coefficients=coefficients, g=g)
+            return result.headwater_depth - hw_depth
+
+        if inlet_residual(q) >= 0.0:
+            return False
+        upper = max(2.0 * q, barrel.geometry.area_full * (2.0 * g * hw_depth) ** 0.5)
+        if inlet_residual(upper) < 0.0:
+            return True
+        probe = solve_brent(inlet_residual, q, upper).root
+    else:
+
+        def limit_residual(flow: float) -> float:
+            critical = calculate_critical_depth(barrel.geometry, flow, g=g)
+            return critical.specific_energy + ke * (critical.specific_energy - critical.depth) - hw_depth
+
+        if limit_residual(q) <= 0.0:
+            return False
+        probe = solve_brent(limit_residual, 0.0, q).root
+
+    reach, stage = barrel, tw
+    if tw >= barrel.outlet_crown:
+        full = calculate_downstream_full_flow_length(barrel, probe, tw)
+        if full >= barrel.length - 1e-9:
+            return False
+        reach, stage = _free_reach(barrel, full)
+    # Use the same S1 discretisation as the momentum-intersection calculation.
+    backwater = compute_backwater_profile(reach, probe, stage, ke, num_steps=STEEP_PROFILE_STEPS, g=g)
+    if backwater.curve_type not in {ProfileCurve.S1, ProfileCurve.S2}:
+        return False
+    reaches_inlet = backwater.curve_type is ProfileCurve.S1 and backwater.profile_limit_station is None
+    return reaches_inlet != (curve is ProfileCurve.S1)
 
 
 def determine_governing_regime(
@@ -187,14 +254,7 @@ def determine_governing_regime(
             outlet_profile_curve = ProfileCurve.FULL
         else:
             outlet_regime = FlowRegime.OUTLET_CONTROL_MIXED
-            transition_station: float = barrel.length - submerged_full_length
-            transition_barrel: CulvertBarrel = replace(
-                barrel,
-                length=transition_station,
-                outlet_invert=barrel.inlet_invert - barrel.slope * transition_station,
-            )
-            crown_offset: float = max(1e-8, rise * 1e-6)
-            transition_tailwater: float = transition_barrel.outlet_crown - crown_offset
+            transition_barrel, transition_tailwater = _free_reach(barrel, submerged_full_length)
 
             if yn is not None and yn < yc:
                 steep_profile = compute_steep_inlet_control_profile(
@@ -361,6 +421,32 @@ def determine_governing_regime(
         safe_y = min(rise - 1e-4, max(1e-4, y_out))
         outlet_depth = safe_y
         v_out = cross_section_velocity(discharge=q, area=barrel.geometry.area(depth=safe_y))
+
+    if steep_profile is not None and steep_profile.curve_type in {ProfileCurve.S1, ProfileCurve.JS1}:
+        try:
+            overlap = _transition_overlap(
+                barrel,
+                q,
+                tw_elev,
+                gov_hw_depth,
+                steep_profile.curve_type,
+                inlet_selection.coefficients,
+                entrance_selection.ke,
+                g,
+            )
+        except (ConvergenceError, InvalidInputError):
+            # The alternate discharge may fall outside a supported empirical interval.
+            overlap = True
+        if overlap:
+            warnings.append(
+                HydraulicWarning(
+                    code=HydraulicWarningCode.CONTROL_TRANSITION_UNRESOLVED,
+                    message=(
+                        "The steep backwater and inlet-control branches may overlap at this tailwater. "
+                        "The control transition is unresolved; do not infer unique capacity from this headwater."
+                    ),
+                )
+            )
 
     return BarrelHydraulicResult(
         barrel=barrel,
