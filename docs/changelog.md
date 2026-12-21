@@ -5,6 +5,10 @@ This file records user-visible changes. Detailed validation evidence remains in
 
 ## Unreleased
 
+- Crossing searches can recover balanced allocations on either side of an
+  unsupported trial headwater interval. A flow inside the S2 to M2 gap in
+  the [floodway regression](validation.md#crossing-continuity-and-control-transitions)
+  still raises `ConvergenceError`.
 - Crossings check flow balance across all culverts and the roadway. Identical
   barrels share flow directly when there is no roadway overflow. This path has no
   iterative crossing or group root records.

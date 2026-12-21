@@ -289,6 +289,41 @@ def _barrel_discharge_scale(barrel: CulvertBarrel, headwater_elevation: float, g
     return max(0.01, barrel.geometry.area_full * math.sqrt(accel * min(barrel.geometry.rise, hw_depth)))
 
 
+class _TrialStageGapError(ConvergenceError):
+    """Adjacent barrel flows skip a trial stage. Bracket units are absolute metres."""
+
+
+def _solve_stage_depth(
+    residual: Callable[[float], float], lower_stage: float, upper_stage: float, flow_limit: float
+) -> RootResult:
+    """Restrict the crossing search to a supported side of a trial-stage gap.
+
+    A steep-to-mild profile switch can leave an interval with no barrel
+    inverse. Test the actual crossing capacities at the two limiting heads.
+    Never interpolate a capacity in the gap or return one of its edges
+    unless the original flow balance is satisfied.
+    """
+    lower = 0.0
+    upper = upper_stage - lower_stage
+    tolerances = replace(_HW_ROOT_TOLERANCES, residual_abs=flow_limit)
+    while True:
+        try:
+            return solve_brent(function=residual, lower=lower, upper=upper, tolerances=tolerances)
+        except _TrialStageGapError as gap:
+            low, high = (stage - lower_stage for stage in gap.bracket)
+            if not lower < low < high < upper:
+                raise
+            low_balance = residual(low)
+            high_balance = residual(high)
+            if low_balance >= 0.0 and high_balance > 0.0:
+                upper = low
+            elif low_balance < 0.0 and high_balance <= 0.0:
+                lower = high
+            else:
+                msg = "No unique supported crossing allocation across a hydraulic-control stage gap."
+                raise ConvergenceError(msg, bracket=gap.bracket, iterations=gap.iterations) from gap
+
+
 def _solve_inverse_discharge(
     *,
     target_headwater: float,
@@ -347,12 +382,28 @@ def _solve_inverse_discharge(
         msg = "Unable to bracket a coupled inverse solution at high discharge."
         raise InvalidInputError(msg)
 
-    result = solve_brent(
-        function=residual,
-        lower=q_lo,
-        upper=q_hi,
-        tolerances=_DISCHARGE_ROOT_TOLERANCES,
-    )
+    try:
+        result = solve_brent(
+            function=residual,
+            lower=q_lo,
+            upper=q_hi,
+            tolerances=_DISCHARGE_ROOT_TOLERANCES,
+        )
+    except ConvergenceError as exc:
+        low, high = exc.bracket
+        # Restrict this signal to an observed upward jump between adjacent
+        # representable flows in this trial. Public and final inverses stay strict.
+        if (
+            not check_ambiguity
+            and math.nextafter(low, math.inf) == high
+            and low in samples
+            and high in samples
+            and samples[low] < 0.0 < samples[high]
+        ):
+            heads = (target_headwater + samples[low], target_headwater + samples[high])
+            msg = "Trial headwater lies in a gap between adjacent barrel flows."
+            raise _TrialStageGapError(msg, bracket=heads, iterations=exc.iterations) from exc
+        raise
     if check_ambiguity:
         _check_inverse_solution(result, samples, ambiguous)
     return result
@@ -542,12 +593,7 @@ def solve_crossing_hydraulics(  # noqa: C901
                 break
             hw_hi += 1.0
 
-        depth_root = solve_brent(
-            function=hw_residual,
-            lower=0.0,
-            upper=hw_hi - hw_lo,
-            tolerances=replace(_HW_ROOT_TOLERANCES, residual_abs=flow_limit),
-        )
+        depth_root = _solve_stage_depth(hw_residual, hw_lo, hw_hi, flow_limit)
         hw_root = replace(
             depth_root,
             root=hw_lo + depth_root.root,

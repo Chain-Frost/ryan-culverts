@@ -295,6 +295,17 @@ transition. The accepted inverse solution must pass the ambiguity check. A sampl
 reversal across the target or an unresolved control transition at the solution
 raises `ConvergenceError`. A finite set of samples cannot establish global uniqueness.
 
+At a trial crossing stage an upward jump in barrel headwater between adjacent
+representable discharges can prevent an inverse solution. If that happens
+inside the stage bracket, the solver evaluates the crossing at the two
+limiting stages. When both convey too much flow, it searches below the gap.
+When both convey too little, it searches above. An exact endpoint can be a
+solution. A requested flow strictly between these capacities remains unresolved.
+The final bracket and iteration count describe the accepted stage solve.
+All accepted allocations still undergo the same inverse, ambiguity and flow
+checks. This procedure does not fill the gap or establish the physical validity
+of the transition.
+
 ### Steep control transitions
 
 For HDS-5 Section 3.5 steep-slope inlet-control cases, the solver routes an S2 profile

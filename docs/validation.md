@@ -24,6 +24,17 @@ ambiguous inverse targets. Regression pairs are witnesses of nonuniqueness,
 not reference answers for physical capacity. See the
 [computational basis](computational_basis.md#crossing-continuity-and-inverse-capacity).
 
+The Ryan Tools floodway sweep uses a 600 mm concrete pipe, length 30 m,
+Manning n of 0.013, inverts 9.4 and 9.2 m and tailwater 9.5 m. At a barrel
+discharge near 0.43700312 m³/s, the S2 to M2 switch skips headwater stages
+from about 10.112398 to 10.138805 m. The irregular crest in
+`tests/test_crossing_stage_gap.py` gives total flows of approximately
+0.438361 and 0.460532 m³/s at those limits. The test checks forward and
+inverse agreement at total flows of 0.4375075625 and 0.47 m³/s, including
+a 1,000 m datum shift. It requires refusal at 0.45 m³/s and at a specified
+stage of 10.12 m. The gap is a model limitation under investigation in
+[issue #50](https://github.com/Chain-Frost/ryan-culverts/issues/50).
+
 The offline replay uses the same 20 standard case definitions as the executable
 comparison. Historical CSVs remain unchanged. Three differences merit attention.
 

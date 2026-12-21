@@ -15,6 +15,21 @@ migrated task by editing a legacy CS `Owner` field, and do not infer current iss
 from a CS table entry. If an issue links to a CS section, treat that section as background
 context unless the issue explicitly says otherwise.
 
+## Floodway stage-gap regression
+
+RTA-1, [issue #50](https://github.com/Chain-Frost/ryan-culverts/issues/50).
+Owner at handoff is Unassigned. See the
+[validation case](../validation.md#crossing-continuity-and-control-transitions).
+The physical interpretation of the S2 to M2 step remains open.
+
+On Linux CPython 3.12.16, 727 tests passed along with Ruff lint and format,
+changed-file Pyright and the Git whitespace check. The candidate wheel passed
+all three Ryan Tools floodway sweep tests at `a551d15` with an empty GeoPandas
+import stub for an unused GIS dependency. The five standalone hydraulic
+regressions need no GIS stub. Local full Pyright reported partially unknown
+pytest types. Markdown lint and MkDocs were unavailable locally. See hosted
+CI for Windows and documentation checks. No native HY-8 comparison was run.
+
 ## December package release
 
 Owner: Unassigned.
