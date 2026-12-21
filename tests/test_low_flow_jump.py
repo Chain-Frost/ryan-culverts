@@ -7,6 +7,7 @@ from culvert_solver import (
     CONCRETE_PIPE,
     CircularGeometry,
     ConvergenceError,
+    CrossingHydraulicResult,
     CulvertBarrel,
     CulvertCrossing,
     CulvertGroup,
@@ -85,13 +86,17 @@ def test_low_flow_mixed_crossing_balances_or_refuses_capacity() -> None:
     )
     discharge = 3.5e-6
 
+    outcome: CrossingHydraulicResult | ConvergenceError
     try:
-        result = solve_crossing_hydraulics(crossing, discharge, 10.05)
+        outcome = solve_crossing_hydraulics(crossing, discharge, 10.05)
     except ConvergenceError as failure:
+        outcome = failure
+
+    if isinstance(outcome, ConvergenceError):
         # The current common-stage solve exhausts representable stages with no allocated flow.
-        assert f"Floating-point resolution prevents convergence (best residual {-discharge:g})." == str(failure)
+        assert str(outcome) == f"Floating-point resolution prevents convergence (best residual {-discharge:g})."
         return
 
-    assert result.roadway_discharge == 0.0
-    assert result.culvert_discharge == pytest.approx(discharge, rel=1e-3, abs=0.0)
-    assert result.status in {HydraulicResultStatus.VALID, HydraulicResultStatus.VALID_WITH_ADVISORY}
+    assert outcome.roadway_discharge == 0.0
+    assert outcome.culvert_discharge == pytest.approx(discharge, rel=1e-3, abs=0.0)
+    assert outcome.status in {HydraulicResultStatus.VALID, HydraulicResultStatus.VALID_WITH_ADVISORY}
