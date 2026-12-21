@@ -276,9 +276,23 @@ fails rather than freezing, clamping, or extrapolating stage.
 
 ### Crossing continuity and inverse capacity
 
-Identical barrels, including barrels with different asset labels, share discharge
-equally when the road is absent or dry. The solver preserves the original groups
-and their barrel records. This assumes uniform approach conditions. Other crossings
+Identical active barrels, including barrels with different asset labels, share
+discharge equally when the road is absent or dry. With uniform approach conditions
+the solver can test the lowest identical barrels at the known total flow. It
+accepts this allocation with higher inlets only if headwater exceeds tailwater
+and the lowest invert, both stages are below every higher inlet and the road
+is dry. Higher groups retain an inactive record at zero discharge. A direct
+allocation has no inverse roots. A failed trial falls back to the common-stage
+solve when other groups may carry flow.
+
+This forward balance does not establish a unique capacity at a specified
+stage. For the 1.2 m pipes in the Ryan Tools mixed example at tailwater
+10.05 m, both 0.00000175 m³/s (M1) and 0.000140564 m³/s (JS1) give headwater
+near 10.10104344 m. If the JS1 critical entrance probe reaches the mild branch,
+check the outlet head at that smaller flow. A head at or above the JS1 target
+flags a possible reversal and prevents acceptance of that inverse root.
+
+Other crossings
 solve for head above a local lower bound so that moving the elevation datum does
 not scale the convergence tolerance. The reported stage and bracket remain absolute.
 

@@ -107,6 +107,14 @@ def _transition_overlap(
         reach, stage = _free_reach(barrel, full)
     # Use the same S1 discretisation as the momentum-intersection calculation.
     backwater = compute_backwater_profile(reach, probe, stage, ke, num_steps=STEEP_PROFILE_STEPS, g=g)
+    if curve is ProfileCurve.JS1 and backwater.curve_type is ProfileCurve.M1:
+        # The smaller discharge can cross onto a mild slope. A backwater
+        # already at or above the target contradicts a unique increasing
+        # rating. Use the ordinary outlet calculation at the probe flow.
+        alternate = calculate_partial_flow_outlet_headwater(
+            barrel, discharge=probe, tailwater=tw, entrance_loss_coefficient=ke, g=g
+        )
+        return alternate.headwater_elevation >= barrel.inlet_invert + hw_depth
     if backwater.curve_type not in {ProfileCurve.S1, ProfileCurve.S2}:
         return False
     reaches_inlet = backwater.curve_type is ProfileCurve.S1 and backwater.profile_limit_station is None
@@ -442,7 +450,7 @@ def determine_governing_regime(
                 HydraulicWarning(
                     code=HydraulicWarningCode.CONTROL_TRANSITION_UNRESOLVED,
                     message=(
-                        "The steep backwater and inlet-control branches may overlap at this tailwater. "
+                        "The backwater and inlet-control branches may overlap at this tailwater. "
                         "The control transition is unresolved; do not infer unique capacity from this headwater."
                     ),
                 )

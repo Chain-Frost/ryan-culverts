@@ -433,6 +433,27 @@ def _check_inverse_solution(result: RootResult, samples: dict[float, float], amb
         raise ConvergenceError(msg, bracket=result.bracket, iterations=result.iterations)
 
 
+def _inactive_barrel(
+    barrel: CulvertBarrel, gov_hw_elev: float, tw_elev: float, tailwater_resolution: TailwaterResolution
+) -> BarrelHydraulicResult:
+    return BarrelHydraulicResult(
+        barrel=barrel,
+        discharge=0.0,
+        headwater_elevation=gov_hw_elev,
+        headwater_depth=max(0.0, gov_hw_elev - barrel.inlet_invert),
+        tailwater_elevation=tw_elev,
+        tailwater_depth=max(0.0, tw_elev - barrel.outlet_invert),
+        regime=FlowRegime.INACTIVE,
+        control_type=ControlType.NONE,
+        velocity_outlet=0.0,
+        outlet_depth=0.0,
+        critical_depth=0.0,
+        normal_depth=None,
+        profile_curve=None,
+        tailwater_resolution=tailwater_resolution,
+    )
+
+
 def solve_crossing_hydraulics(  # noqa: C901
     crossing: CulvertCrossing,
     total_discharge: float,
@@ -447,9 +468,10 @@ def solve_crossing_hydraulics(  # noqa: C901
     across all culvert groups and the roadway equals total_discharge:
         sum_i N_i * Q_i(HW_elev, TW_elev) + Q_roadway = total_discharge
 
-    Identical barrels without roadway flow use one direct equal-flow calculation,
+    Identical active barrels without roadway flow use one direct equal-flow calculation,
     irrespective of grouping. No crossing or allocation root records are created
-    for this case. Other crossings solve headwater relative to the lower bound
+    for this case. Higher inlets must remain above both water levels.
+    Other crossings solve headwater relative to the lower bound
     and report converged roots and brackets in the original elevation datum.
 
     Raises:
@@ -504,50 +526,76 @@ def solve_crossing_hydraulics(  # noqa: C901
             )
         return result
 
-    # Partitioning identical barrels into separate groups must not force an
-    # ambiguous inverse solve at a hydraulic control transition.
-    first = crossing.groups[0]
+    # If the lowest barrels take all flow below the next inlet and road,
+    # continuity fixes their discharge without an ambiguous inverse solve.
+    invert = crossing.min_inlet_invert
+    lowest = tuple(group for group in crossing.groups if group.barrel.inlet_invert == invert)
+    first = lowest[0]
+    all_lowest = len(lowest) == crossing.num_groups
+    next_invert = min(
+        (group.barrel.inlet_invert for group in crossing.groups if group.barrel.inlet_invert > invert),
+        default=math.inf,
+    )
     road = crossing.roadway
-    can_be_dry = road is None or max(first.barrel.inlet_invert, tw_elev) <= road.minimum_crest_elevation
+    can_be_dry = road is None or max(invert, tw_elev) <= road.minimum_crest_elevation
     # Labels identify assets, but coefficients and their provenance must match.
-    if can_be_dry and all(
-        replace(group.barrel, label=first.barrel.label) == first.barrel for group in crossing.groups[1:]
+    if (
+        can_be_dry
+        and tw_elev < next_invert
+        and all(replace(group.barrel, label=first.barrel.label) == first.barrel for group in lowest[1:])
     ):
-        representative = solve_group_hydraulics(
-            group=CulvertGroup(first.barrel, crossing.total_barrels),
-            total_discharge=q_tot,
-            tailwater=tw_elev,
-            configuration=configuration,
-            g=g,
-        )
-        direct_hw = representative.barrel_result.headwater_elevation
-        if road is None or direct_hw <= road.minimum_crest_elevation:
-            direct_groups = tuple(
-                replace(
-                    representative,
-                    group=group,
-                    total_discharge=q_tot
-                    if crossing.num_groups == 1
-                    else representative.barrel_discharge * group.quantity,
-                    barrel_result=replace(
-                        representative.barrel_result,
-                        barrel=group.barrel,
+        # A trial with all flow in the lowest barrels may exceed their
+        # supported range even when a shared allocation is valid.
+        try:
+            representative = solve_group_hydraulics(
+                group=CulvertGroup(first.barrel, sum(group.quantity for group in lowest)),
+                total_discharge=q_tot,
+                tailwater=tw_elev,
+                configuration=configuration,
+                g=g,
+            )
+        except (ConvergenceError, InvalidInputError):
+            if all_lowest:
+                raise
+        else:
+            direct_hw = representative.barrel_result.headwater_elevation
+            dry_road = road is None or direct_hw <= road.minimum_crest_elevation
+            isolated = max(invert, tw_elev) < direct_hw < next_invert
+            if dry_road and (all_lowest or isolated):
+                direct_groups = tuple(
+                    replace(
+                        representative,
+                        group=group,
+                        total_discharge=q_tot if len(lowest) == 1 else representative.barrel_discharge * group.quantity,
+                        barrel_result=replace(
+                            representative.barrel_result,
+                            barrel=group.barrel,
+                            tailwater_resolution=tailwater_resolution,
+                        ),
                         tailwater_resolution=tailwater_resolution,
-                    ),
-                    tailwater_resolution=tailwater_resolution,
+                    )
+                    if group.barrel.inlet_invert == invert
+                    else GroupHydraulicResult(
+                        group=group,
+                        total_discharge=0.0,
+                        barrel_discharge=0.0,
+                        barrel_result=_inactive_barrel(group.barrel, direct_hw, tw_elev, tailwater_resolution),
+                        tailwater_resolution=tailwater_resolution,
+                    )
+                    for group in crossing.groups
                 )
-                for group in crossing.groups
-            )
-            return checked_result(
-                CrossingHydraulicResult(
-                    headwater_elevation=direct_hw,
-                    roadway_result=None if road is None else calculate_roadway_overtopping(road, direct_hw, tw_elev),
-                    total_discharge=q_tot,
-                    tailwater_elevation=tw_elev,
-                    group_results=direct_groups,
-                    tailwater_resolution=tailwater_resolution,
+                return checked_result(
+                    CrossingHydraulicResult(
+                        headwater_elevation=direct_hw,
+                        roadway_result=None
+                        if road is None
+                        else calculate_roadway_overtopping(road, direct_hw, tw_elev),
+                        total_discharge=q_tot,
+                        tailwater_elevation=tw_elev,
+                        group_results=direct_groups,
+                        tailwater_resolution=tailwater_resolution,
+                    )
                 )
-            )
 
     # Multi-group crossing: solve common HW elevation
     def crossing_discharge_at_hw(hw: float) -> float:
@@ -623,22 +671,7 @@ def solve_crossing_hydraulics(  # noqa: C901
             b_res = replace(b_res, tailwater_resolution=tailwater_resolution)
         else:
             # Preserve an exact dry/inactive result instead of fabricating a tiny flow.
-            b_res = BarrelHydraulicResult(
-                barrel=grp.barrel,
-                discharge=0.0,
-                headwater_elevation=gov_hw_elev,
-                headwater_depth=max(0.0, gov_hw_elev - grp.barrel.inlet_invert),
-                tailwater_elevation=tw_elev,
-                tailwater_depth=max(0.0, tw_elev - grp.barrel.outlet_invert),
-                regime=FlowRegime.INACTIVE,
-                control_type=ControlType.NONE,
-                velocity_outlet=0.0,
-                outlet_depth=0.0,
-                critical_depth=0.0,
-                normal_depth=None,
-                profile_curve=None,
-                tailwater_resolution=tailwater_resolution,
-            )
+            b_res = _inactive_barrel(grp.barrel, gov_hw_elev, tw_elev, tailwater_resolution)
 
         g_res = GroupHydraulicResult(
             group=grp,
