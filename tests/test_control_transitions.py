@@ -3,6 +3,7 @@
 import pytest
 
 import culvert_solver as cs
+from culvert_solver.hydraulics.momentum import momentum_function
 
 
 @pytest.fixture
@@ -63,3 +64,44 @@ def test_standard_matrix_s1_case_has_an_alternate_discharge() -> None:
 def test_separated_branches_remain_valid(pipe: cs.CulvertBarrel, flow: float) -> None:
     result = cs.solve_barrel_hydraulics(pipe, flow, 50.4)
     assert result.status is cs.HydraulicResultStatus.VALID
+
+
+@pytest.mark.parametrize(("tailwater", "start"), [(50.4, 300), (50.5, 470), (50.7, 1060)])
+def test_adjacent_flows_across_inlet_jump(pipe: cs.CulvertBarrel, tailwater: float, start: int) -> None:
+    crossing = cs.CulvertCrossing((cs.CulvertGroup(pipe, quantity=2),))
+    backwater: list[float] = []
+    jumps: list[float] = []
+    for litre_rate in range(start, start + 11):
+        flow = litre_rate / 1000
+        pair = cs.solve_crossing_hydraulics(crossing, 2 * flow, tailwater)
+        assert pair.status is cs.HydraulicResultStatus.UNRESOLVED
+        assert abs(pair.discharge_residual) < 1e-12
+        result = pair.group_results[0].barrel_result
+        assert result.discharge == flow
+        assert result.headwater_elevation == pair.headwater_elevation
+        assert (result.full_flow_length > 0) == (tailwater > 50.5)
+        if result.profile_curve is cs.ProfileCurve.S1:
+            assert not jumps
+            assert result.hydraulic_jump_station is None
+            backwater.append(result.headwater_depth)
+            continue
+
+        assert result.profile_curve is cs.ProfileCurve.JS1
+        jumps.append(result.headwater_depth)
+        station = result.hydraulic_jump_station
+        assert station is not None
+        assert 0 < station < pipe.length - result.full_flow_length
+        assert result.profile is not None
+        before, after = [point for point in result.profile.points if point.station == station]
+        assert before.water_depth < result.critical_depth < after.water_depth
+        assert before.energy_grade_elevation > after.energy_grade_elevation
+        for point in (before, after):
+            assert pipe.geometry.area(point.water_depth) * point.velocity == pytest.approx(flow, abs=1e-12)
+        upstream = momentum_function(pipe.geometry, flow, before.water_depth)
+        downstream = momentum_function(pipe.geometry, flow, after.water_depth)
+        assert abs(upstream - downstream) < 1e-6
+
+    assert backwater
+    assert jumps
+    # Witness the unresolved drop without pinning a particular grid's switch discharge.
+    assert backwater[-1] - jumps[0] > 0.04
