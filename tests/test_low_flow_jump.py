@@ -7,16 +7,17 @@ from culvert_solver import (
     CONCRETE_PIPE,
     CircularGeometry,
     ConvergenceError,
-    CrossingHydraulicResult,
     CulvertBarrel,
     CulvertCrossing,
     CulvertGroup,
+    FlowRegime,
     HydraulicResultStatus,
     ProfileCurve,
     RectangularGeometry,
     RoadwayWeir,
     compute_steep_inlet_control_profile,
     momentum_function,
+    solve_barrel_discharge_for_headwater,
     solve_barrel_hydraulics,
     solve_crossing_hydraulics,
 )
@@ -70,33 +71,52 @@ def test_resolved_jump_does_not_clear_unresolved_inlet_control() -> None:
     assert any(warning.code.value == "control_transition_unresolved" for warning in result.warnings)
 
 
-def test_low_flow_mixed_crossing_balances_or_refuses_capacity() -> None:
+@pytest.mark.parametrize("datum", [0.0, 1000.0])
+@pytest.mark.parametrize("box_first", [False, True])
+def test_low_flow_mixed_crossing_balances(datum: float, *, box_first: bool) -> None:
     """Replay the default floodway sweep's lower probe from Ryan Tools' example."""
     box = CulvertBarrel(
         geometry=RectangularGeometry(span=1.8, rise=1.2),
         length=38.0,
-        inlet_invert=10.25,
-        outlet_invert=9.75,
+        inlet_invert=10.25 + datum,
+        outlet_invert=9.75 + datum,
         roughness=0.013,
         material=CONCRETE_BOX,
     )
+    pipes = CulvertGroup(_example_pipe(datum), quantity=2)
+    relief = CulvertGroup(box)
     crossing = CulvertCrossing(
-        (CulvertGroup(_example_pipe(0.0), quantity=2), CulvertGroup(box)),
-        roadway=RoadwayWeir(crest_elevation=12.4, crest_length=35.0, discharge_coefficient=1.7),
+        (relief, pipes) if box_first else (pipes, relief),
+        roadway=RoadwayWeir(crest_elevation=12.4 + datum, crest_length=35.0, discharge_coefficient=1.7),
     )
     discharge = 3.5e-6
-
-    outcome: CrossingHydraulicResult | ConvergenceError
-    try:
-        outcome = solve_crossing_hydraulics(crossing, discharge, 10.05)
-    except ConvergenceError as failure:
-        outcome = failure
-
-    if isinstance(outcome, ConvergenceError):
-        # The current common-stage solve exhausts representable stages with no allocated flow.
-        assert str(outcome) == f"Floating-point resolution prevents convergence (best residual {-discharge:g})."
-        return
-
+    outcome = solve_crossing_hydraulics(crossing, discharge, 10.05 + datum)
     assert outcome.roadway_discharge == 0.0
-    assert outcome.culvert_discharge == pytest.approx(discharge, rel=1e-3, abs=0.0)
+    assert outcome.culvert_discharge == discharge
+    assert outcome.discharge_residual == 0.0
+    assert outcome.headwater_convergence is None
     assert outcome.status in {HydraulicResultStatus.VALID, HydraulicResultStatus.VALID_WITH_ADVISORY}
+    active, inactive = outcome.group_results[::-1] if box_first else outcome.group_results
+    assert active.barrel_discharge == discharge / 2
+    assert active.barrel_result.profile_curve is ProfileCurve.M1
+    assert active.applicability_notices
+    assert active.barrel_result.headwater_elevation == outcome.headwater_elevation
+    assert 10.1 + datum < outcome.headwater_elevation < box.inlet_invert
+    assert inactive.barrel_result.regime is FlowRegime.INACTIVE
+    assert inactive.total_discharge == 0
+    assert inactive.barrel_result.headwater_elevation == outcome.headwater_elevation
+    for group in outcome.group_results:
+        assert group.tailwater_resolution == outcome.tailwater_resolution
+        assert group.barrel_result.tailwater_resolution == outcome.tailwater_resolution
+
+
+def test_mild_and_steep_roots_do_not_establish_unique_capacity() -> None:
+    pipe = _example_pipe(0.0)
+    mild = solve_barrel_hydraulics(pipe, 1.75e-6, 10.05)
+    jump = solve_barrel_hydraulics(pipe, 0.00014056385909550455, 10.05)
+    assert mild.profile_curve is ProfileCurve.M1
+    assert jump.profile_curve is ProfileCurve.JS1
+    assert abs(mild.headwater_elevation - jump.headwater_elevation) < 1e-8
+    assert jump.status is HydraulicResultStatus.UNRESOLVED
+    with pytest.raises(ConvergenceError, match="Ambiguous inverse"):
+        solve_barrel_discharge_for_headwater(pipe, mild.headwater_elevation, 10.05)

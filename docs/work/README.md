@@ -464,7 +464,14 @@ at normal and sequent depths gives an energy loss near 1.22e-7 m. The
 reference stations for discharges of 9.99e-5, 1e-4 and 1.001e-4 m³/s are
 4.68014267, 4.68042198 and 4.68070114 m.
 
-The mixed-crossing inverse in the copied Ryan Tools example is a separate
-qualification. A local critical-endpoint probe passed the original bracket
-and then refused convergence at the 3.5e-6 m³/s crossing flow. No native HY-8
-comparison was run.
+After #59 the mixed example reached a separate inverse failure at 3.5e-6 m³/s.
+Two identical low pipes carry that known total below the relief invert and
+road crest. The [direct allocation](../computational_basis.md#crossing-continuity-and-inverse-capacity)
+retains the inactive box and equal-flow notice. A distinct JS1 discharge
+at the same head now triggers an ambiguity warning. Physical selection
+remains with [#50](https://github.com/Chain-Frost/ryan-culverts/issues/50).
+
+The installed candidate and Ryan Tools e854787 wheels on Linux Python 3.12
+completed the copied floodway wrapper with the example project, zone B and
+the 20% AEP scenario. The default run produced one event and 21 sweep states.
+No native HY-8 comparison was run.
