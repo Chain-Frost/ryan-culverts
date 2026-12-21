@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 from itertools import pairwise
-from math import exp, log
+from math import exp, log, ulp
 
 from .._validation import finite, positive_integer
 from ..constants import GRAVITATIONAL_ACCELERATION
@@ -34,6 +34,10 @@ _PROFILE_ROOT_TOLERANCES = RootTolerances(x_abs=1e-6, x_rel=1e-8)
 # On a nearly flat S1 rating, a micrometre of inlet-depth rounding can
 # dominate the entire driving head. Resolve this boundary separately.
 _S1_INLET_TOLERANCES = RootTolerances(x_abs=1e-10, x_rel=1e-12)
+# Small positive M1 trial flows can drive a head of only 1e-11 m.
+# Resolve inlet depth locally, independent of the elevation datum.
+_M1_INLET_TOLERANCES = RootTolerances(x_abs=1e-14, x_rel=1e-14)
+_INLET_TOLERANCES = {ProfileCurve.M1: _M1_INLET_TOLERANCES, ProfileCurve.S1: _S1_INLET_TOLERANCES}
 
 
 @dataclass(frozen=True, slots=True)
@@ -680,9 +684,7 @@ def _compute_backwater_profile(
                         function=res_func,
                         lower=y_bracket_lo,
                         upper=y_bracket_hi,
-                        tolerances=(
-                            _S1_INLET_TOLERANCES if curve_type is ProfileCurve.S1 else _PROFILE_ROOT_TOLERANCES
-                        ),
+                        tolerances=_INLET_TOLERANCES.get(curve_type, _PROFILE_ROOT_TOLERANCES),
                     )
                     y_inlet: float = root_res.root
                     convergence.append(
@@ -692,6 +694,8 @@ def _compute_backwater_profile(
                         )
                     )
                 except (ConvergenceError, InvalidInputError):
+                    if curve_type is ProfileCurve.M1:
+                        raise
                     # Linear fallback interpolation if boundary stagnation occurs
                     frac: float = (0.0 - curr_x) / (next_x - curr_x)
                     y_inlet = curr_y + frac * (next_y - curr_y)
@@ -744,6 +748,18 @@ def _compute_backwater_profile(
     else:
         hw_depth = inlet_pt.water_depth + hv_in + he_in
         hw_elev = barrel.inlet_invert + hw_depth
+
+    if curve_type is ProfileCurve.M1:
+        # Positive forward flow requires head to cover friction and velocity.
+        # Refuse a sign indistinguishable from depth or stage roundoff.
+        resolution = _M1_INLET_TOLERANCES.x_abs + _M1_INLET_TOLERANCES.x_rel * inlet_pt.water_depth
+        if hw_elev - tw_elev <= resolution + max(ulp(hw_elev), ulp(tw_elev)):
+            msg = "M1 driving head is unresolved at the inlet depth and elevation precision."
+            raise ConvergenceError(
+                msg,
+                bracket=(min(hw_elev, tw_elev), max(hw_elev, tw_elev)),
+                iterations=sum(record.result.iterations for record in convergence),
+            )
 
     return WaterSurfaceProfile(
         curve_type=curve_type,

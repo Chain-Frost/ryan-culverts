@@ -43,6 +43,23 @@ The PR and tag rulesets use different installed-wheel check names. The same thre
 platform jobs report the required PR names on Python 3.11 and the required release-tag
 names on Python 3.14. Windows also tests the installed wheel on Python 3.15.
 
+## M1 inlet precision at very low flow
+
+[Issue #56](https://github.com/Chain-Frost/ryan-culverts/issues/56).
+Owner at handoff is Unassigned. The 600 mm floodway trial at 4.375075625e-7 m³/s
+and tailwater 9.5 m previously returned a negative driving head of about
+−3.60e-7 m. The M1 boundary now resolves a positive head of about 1.23e-11 m.
+The inlet root uses absolute depth tolerance 1e-14 m and relative tolerance
+1e-14. When the head cannot be distinguished from depth and stage rounding,
+the solver raises `ConvergenceError`. Other profiles retain their tolerances.
+
+On Linux Python 3.12.16 all 744 tests passed, including integrated energy
+checks and a 1,000 m datum translation. Ruff lint, format and changed-file
+Pyright passed. Installed candidate and Ryan Tools wheels reproduced
+overtopping onset at 0.42778422 m³/s using an upper discharge of
+0.4375075625 m³/s and the automatic lower bound. This is a numerical
+regression. No native HY-8 comparison was run.
+
 ## Generated engineering parameter reference
 
 Issue [#46](https://github.com/Chain-Frost/ryan-culverts/issues/46); owner: Unassigned at review handoff.
