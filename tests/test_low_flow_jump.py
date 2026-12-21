@@ -3,14 +3,21 @@
 import pytest
 
 from culvert_solver import (
+    CONCRETE_BOX,
     CONCRETE_PIPE,
     CircularGeometry,
+    ConvergenceError,
     CulvertBarrel,
+    CulvertCrossing,
+    CulvertGroup,
     HydraulicResultStatus,
     ProfileCurve,
+    RectangularGeometry,
+    RoadwayWeir,
     compute_steep_inlet_control_profile,
     momentum_function,
     solve_barrel_hydraulics,
+    solve_crossing_hydraulics,
 )
 
 
@@ -60,3 +67,31 @@ def test_resolved_jump_does_not_clear_unresolved_inlet_control() -> None:
     assert result.profile_curve is ProfileCurve.JS1
     assert result.status is HydraulicResultStatus.UNRESOLVED
     assert any(warning.code.value == "control_transition_unresolved" for warning in result.warnings)
+
+
+def test_low_flow_mixed_crossing_balances_or_refuses_capacity() -> None:
+    """Replay the default floodway sweep's lower probe from Ryan Tools' example."""
+    box = CulvertBarrel(
+        geometry=RectangularGeometry(span=1.8, rise=1.2),
+        length=38.0,
+        inlet_invert=10.25,
+        outlet_invert=9.75,
+        roughness=0.013,
+        material=CONCRETE_BOX,
+    )
+    crossing = CulvertCrossing(
+        (CulvertGroup(_example_pipe(0.0), quantity=2), CulvertGroup(box)),
+        roadway=RoadwayWeir(crest_elevation=12.4, crest_length=35.0, discharge_coefficient=1.7),
+    )
+    discharge = 3.5e-6
+
+    try:
+        result = solve_crossing_hydraulics(crossing, discharge, 10.05)
+    except ConvergenceError as failure:
+        # The current common-stage solve exhausts representable stages with no allocated flow.
+        assert f"Floating-point resolution prevents convergence (best residual {-discharge:g})." == str(failure)
+        return
+
+    assert result.roadway_discharge == 0.0
+    assert result.culvert_discharge == pytest.approx(discharge, rel=1e-3, abs=0.0)
+    assert result.status in {HydraulicResultStatus.VALID, HydraulicResultStatus.VALID_WITH_ADVISORY}
