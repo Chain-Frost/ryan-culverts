@@ -399,7 +399,7 @@ def section(y, q):
     velocity = q / area
     return (
         velocity**2 * sin(angle / 2) / (9.80665 * area),
-        (0.012 * velocity / radius**(2 / 3))**2,
+        (0.012 * velocity / radius ** (2 / 3)) ** 2,
         velocity**2 / (2 * 9.80665),
     )
 
@@ -417,7 +417,7 @@ def distance(q, tw):
     return free + max(tw - 50.5, 0) / (0.02 - section(1, q)[1])
 
 
-for tw, low, high in [(50.4, .30, .31), (50.5, .47, .48), (50.7, 1.05, 1.07)]:
+for tw, low, high in [(50.4, 0.30, 0.31), (50.5, 0.47, 0.48), (50.7, 1.05, 1.07)]:
     q = brentq(lambda flow: distance(flow, tw) - 25, low, high)
     yc = critical(q)
     hv = section(yc, q)[2]
@@ -438,8 +438,8 @@ section. Retain both candidates as unresolved.
 For the 0.6 m floodway pipe in `tests/test_crossing_stage_gap.py`, solving
 `Fr² = 1` and `Sf = 0.2 / 30` simultaneously with n = 0.013 gives critical
 depth 0.433469 m at 0.43700312 m³/s. The critical entrance balance gives
-0.738754 m, within 0.051 mm of the M2 calculation. The S2 inlet depth of
-headwater is 0.712398 m. Here the upward step leaves a stage gap. Road
+0.738754 m, within 0.051 mm of the M2 calculation. The S2 headwater
+depth is 0.712398 m. Here the upward step leaves a stage gap. Road
 flow increases across it, so 0.45 m³/s total cannot be justified by taking
 a smaller inverse bracket. Preserve refusal inside the gap and require
 a checked balance for solutions on either side.
