@@ -3,7 +3,6 @@
 import pytest
 
 import culvert_solver as cs
-from culvert_solver.hydraulics.momentum import momentum_function
 
 
 @pytest.fixture
@@ -97,8 +96,8 @@ def test_adjacent_flows_across_inlet_jump(pipe: cs.CulvertBarrel, tailwater: flo
         assert before.energy_grade_elevation > after.energy_grade_elevation
         for point in (before, after):
             assert pipe.geometry.area(point.water_depth) * point.velocity == pytest.approx(flow, abs=1e-12)
-        upstream = momentum_function(pipe.geometry, flow, before.water_depth)
-        downstream = momentum_function(pipe.geometry, flow, after.water_depth)
+        upstream = cs.momentum_function(pipe.geometry, flow, before.water_depth)
+        downstream = cs.momentum_function(pipe.geometry, flow, after.water_depth)
         assert abs(upstream - downstream) < 1e-6
 
     assert backwater
