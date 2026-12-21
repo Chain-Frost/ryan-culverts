@@ -360,5 +360,89 @@ codes identify the inlet-control outlet-depth approximation and unresolved mixed
 Candidate headwaters and these warnings are calculation evidence; they do not make an
 unsupported flow state valid.
 
+### Circular pipe transition checks
+
+[Issue 50](https://github.com/Chain-Frost/ryan-culverts/issues/50) concerns two
+different failures of inverse capacity. The following calculations use metres,
+seconds and gravity 9.80665 m/s². Head depths are relative to the inlet invert.
+
+For the 1 m square-edge concrete pipe (length 25 m, inverts 50 and 49.5 m,
+Manning n = 0.012), compare the inlet-reaching S1 limit with the empirical
+inlet calculation. [FHWA HDS-5, third edition](https://www.fhwa.dot.gov/engineering/hydraulics/pubs/12026/hif12026.pdf),
+section 3.5, distinguishes a backwater reaching the entrance from a profile
+reaching critical depth inside the barrel. Use the latter condition to locate
+the limiting discharge independently of the production depth steps.
+
+| Tailwater (m) | Limiting Q (m³/s) | Critical depth (m) | Velocity head (m) | S1 limit (m) | Inlet head (m) | Drop (mm) |
+| --- | --- | --- | --- | --- | --- | --- |
+| 50.4 | 0.303921 | 0.308137 | 0.111351 | 0.475163 | 0.414301 | 60.9 |
+| 50.5 | 0.477352 | 0.389369 | 0.145085 | 0.606997 | 0.536327 | 70.7 |
+| 50.7 | 1.059772 | 0.590725 | 0.245538 | 0.959031 | 0.884783 | 74.2 |
+
+To reproduce the free-surface length check with independent quadrature
+(SciPy 1.17, optional for this calculation), integrate distance with depth
+as the independent variable. The last term adds the downstream full length
+from the crown intersection. Integrating to the crown uses the limiting
+free-surface geometry. The empirical column uses the solver's inlet calculation
+at the resulting discharge. The S1 column uses the entrance balance with Ke = 0.5.
+
+```python
+from math import acos, sin
+from scipy.integrate import quad
+from scipy.optimize import brentq
+
+
+def section(y, q):
+    angle = 2 * acos(1 - 2 * y)
+    area = (angle - sin(angle)) / 8
+    radius = 2 * area / angle
+    velocity = q / area
+    return (
+        velocity**2 * sin(angle / 2) / (9.80665 * area),
+        (0.012 * velocity / radius ** (2 / 3)) ** 2,
+        velocity**2 / (2 * 9.80665),
+    )
+
+
+def critical(q):
+    return brentq(lambda y: section(y, q)[0] - 1, 0.01, 1)
+
+
+def distance(q, tw):
+    def gradient(y):
+        fr2, sf, _ = section(y, q)
+        return (1 - fr2) / (0.02 - sf)
+
+    free = quad(gradient, critical(q), min(tw - 49.5, 1))[0]
+    return free + max(tw - 50.5, 0) / (0.02 - section(1, q)[1])
+
+
+for tw, low, high in [(50.4, 0.30, 0.31), (50.5, 0.47, 0.48), (50.7, 1.05, 1.07)]:
+    q = brentq(lambda flow: distance(flow, tw) - 25, low, high)
+    yc = critical(q)
+    hv = section(yc, q)[2]
+    print(tw, q, yc, hv, yc + 1.5 * hv)
+```
+
+The continuous limit at 50.7 m falls below 1.060 m³/s, where the 25-step
+calculation still gives S1. Refinement can move the switch. The two entrance
+relations still give different heads at the same limiting discharge.
+The paired-barrel regressions sample every 0.001 m³/s per barrel across
+each switch and check mass, specific force and energy loss at the jump.
+Those checks constrain the internal jump only. They cannot select a unique
+upstream entrance condition for two discharges giving the same head.
+A physical selection would require a consistent entrance loss and control
+section location through the transition, including the invert drop to that
+section. Retain both candidates as unresolved.
+
+For the 0.6 m floodway pipe in `tests/test_crossing_stage_gap.py`, solving
+`Fr² = 1` and `Sf = 0.2 / 30` simultaneously with n = 0.013 gives critical
+depth 0.433469 m at 0.43700312 m³/s. The critical entrance balance gives
+0.738754 m, within 0.051 mm of the M2 calculation. The S2 headwater
+depth is 0.712398 m. Here the upward step leaves a stage gap. Road
+flow increases across it, so 0.45 m³/s total cannot be justified by taking
+a smaller inverse bracket. Preserve refusal inside the gap and require
+a checked balance for solutions on either side.
+
 [hec-outlet]: https://www.hec.usace.army.mil/confluence/rasdocs/ras1dtechref/latest/modeling-culverts/culvert-hydraulics/computing-outlet-control-headwater
 [hec-inlet]: https://www.hec.usace.army.mil/confluence/rasdocs/ras1dtechref/latest/modeling-culverts/culvert-hydraulics/computing-inlet-control-headwater
