@@ -43,8 +43,10 @@ def test_shallow_jump_has_momentum_balance_and_energy_loss(
     assert profile.hydraulic_jump_station == pytest.approx(reference_station, abs=0.008)
     assert profile.outlet_depth == pytest.approx(0.45, abs=1e-12)
     pre_jump, post_jump = tuple(point for point in profile.points if point.station == profile.hydraulic_jump_station)
-    assert pre_jump.froude_number is not None and pre_jump.froude_number > 1.0
-    assert post_jump.froude_number is not None and post_jump.froude_number < 1.0
+    assert pre_jump.froude_number is not None
+    assert pre_jump.froude_number > 1.0
+    assert post_jump.froude_number is not None
+    assert post_jump.froude_number < 1.0
     assert post_jump.water_depth > pre_jump.water_depth
     assert pre_jump.water_depth + pre_jump.velocity_head > post_jump.water_depth + post_jump.velocity_head
 
