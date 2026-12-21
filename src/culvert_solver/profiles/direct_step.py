@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 from itertools import pairwise
-from math import ulp
+from math import exp, log, ulp
 
 from .._validation import finite, positive_integer
 from ..constants import GRAVITATIONAL_ACCELERATION
@@ -423,6 +423,16 @@ def compute_steep_inlet_control_profile(
 
     lower_residual: float = jump_residual(limit_station)
     upper_residual: float = jump_residual(barrel.length)
+    if lower_residual > 0.0 and upper_residual >= 0.0:
+        # Some shallow jumps lie below the regular S1 depth cutoff. Re-route
+        # through critical depth before deciding whether the bracket is absent.
+        refined_s1 = _compute_backwater_profile(barrel, q, tw_elevation, 0.0, steps * 4, g, refine_s1_endpoint=True)
+        refined_limit = refined_s1.profile_limit_station
+        if refined_s1.curve_type is ProfileCurve.S1 and refined_limit is not None:
+            s1 = refined_s1
+            limit_station = refined_limit
+            physical_s1_points = tuple(point for point in s1.points if point.station >= limit_station - 1e-9)
+            lower_residual = jump_residual(limit_station)
     if lower_residual > 0.0 or upper_residual < 0.0:
         msg = "S1 and S2 conjugate-depth profiles did not bracket a jump."
         raise ConvergenceError(
@@ -505,6 +515,19 @@ def compute_backwater_profile(
     continuation when an M2 profile reaches the crown. A submerged outlet alone does
     not prove that the whole barrel is full; use the regime solver for that state.
     """
+    return _compute_backwater_profile(barrel, discharge, tailwater, entrance_loss_coefficient, num_steps, g)
+
+
+def _compute_backwater_profile(
+    barrel: CulvertBarrel,
+    discharge: float,
+    tailwater: TailwaterCondition | float,
+    entrance_loss_coefficient: float | EntranceLossCoefficient,
+    num_steps: int,
+    g: float,
+    *,
+    refine_s1_endpoint: bool = False,
+) -> WaterSurfaceProfile:
     q: float = finite(discharge, "discharge")
     if q <= 0:
         msg = "discharge must be strictly positive."
@@ -601,17 +624,26 @@ def compute_backwater_profile(
 
     reaches_normal: bool = False
     profile_limit_station: float | None = None
+    logarithmic_step: float | None = None
+    if refine_s1_endpoint and curve_type is ProfileCurve.S1:
+        y_target = yc
+        logarithmic_step = log(y_target / y_start) / steps
     dy: float = (y_target - y_start) / float(steps)
 
-    if abs(dy) < 1e-6:
+    if logarithmic_step is None and abs(dy) < 1e-6:
         # Flow is already virtually at normal depth
         reaches_normal = True
         p_inlet: ProfilePoint = _make_point(0.0, curr_y, barrel, q, g)
         raw_points.append(p_inlet)
     else:
         for step_index in range(steps):
-            # Avoid accumulated floating-point error skipping an exact crown target.
-            next_y: float = y_target if step_index == steps - 1 else curr_y + dy
+            # Enforce the endpoint exactly and resolve shallow depths more closely on retry.
+            if step_index == steps - 1:
+                next_y: float = y_target
+            elif logarithmic_step is not None:
+                next_y = y_start * exp((step_index + 1) * logarithmic_step)
+            else:
+                next_y = curr_y + dy
             if next_y <= 0 or next_y > rise:
                 break
 

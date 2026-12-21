@@ -442,3 +442,29 @@ Always use the GitHub issue itself for current status and acceptance criteria.
 ## Python compatibility
 
 [Python 3.11 migration](2026-11-24-python311-compatibility.md), issue #41, owner Unassigned; next review 2026-11-25.
+
+## Low-flow S1/S2 jump bracket
+
+[Issue #57](https://github.com/Chain-Frost/ryan-culverts/issues/57). Owner at handoff: Unassigned.
+
+The circular-pipe witness has a 1.2 m diameter, 42 m length, inverts of 10.1 m
+and 9.6 m, Manning n of 0.013, and a 10.05 m tailwater. At 0.0001 m³/s, the
+old S1 cutoff at critical depth plus 0.0001 m left a positive residual at
+both ends. [FHWA HDS-5 §3.5, printed pp. 3.36–3.37](https://www.fhwa.dot.gov/engineering/hydraulics/pubs/12026/hif12026.pdf#page=119)
+describes matching S2 conjugate depth against S1 through the critical section.
+The retry evaluates a finer logarithmic depth grid reaching critical depth
+and still requires a signed bracket. Ordinary bracketed profiles retain the
+original grid. The existing barrel control-transition warning remains active.
+
+An independent 60-digit integration used the circular geometry and integrated
+`(1 - Fr²) / (S0 - Sf)` from the sequent depth to the 0.45 m downstream
+depth. The S2 approach reaches within 1e-20 m of normal depth in less than
+0.27 m; the predicted station is over 4.68 m from the inlet. Equal momentum
+at normal and sequent depths gives an energy loss near 1.22e-7 m. The
+reference stations for discharges of 9.99e-5, 1e-4 and 1.001e-4 m³/s are
+4.68014267, 4.68042198 and 4.68070114 m.
+
+The mixed-crossing inverse in the copied Ryan Tools example is a separate
+qualification. A local critical-endpoint probe passed the original bracket
+and then refused convergence at the 3.5e-6 m³/s crossing flow. No native HY-8
+comparison was run.
