@@ -271,6 +271,7 @@ from .uncertainty import (
     sample_uniform_parameter,
 )
 from .units.conversion import dimension_mm_to_m
+from .units.metadata import field_units
 
 __all__: list[str] = [
     "AUSTROADS_CSP_REFERENCE",
@@ -452,6 +453,7 @@ __all__: list[str] = [
     "determine_governing_regime",
     "dimension_mm_to_m",
     "evaluate_barrel_sample",
+    "field_units",
     "flow_parameter",
     "friction_head_loss",
     "froude_number",

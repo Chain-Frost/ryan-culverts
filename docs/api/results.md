@@ -2,6 +2,18 @@
 
 Return types retain adopted values, source provenance, warnings, and convergence evidence.
 
+Use [field_units](inputs.md#engineering-field-units) with a public result type
+to discover its fixed unit labels without adding metadata to every result
+instance. The closed-conduit `NormalDepthResult.conveyance` is the section
+factor A R^(2/3) in m^(8/3), while `ChannelNormalDepthResult.conveyance`
+divides that factor by Manning n and is in m³/s. The different field contracts
+are intentionally not renamed or converted. Roadway segment unit discharge
+(m²/s) is distinct from discharge (m³/s).
+
+Root results and uncertainty evaluation failure brackets have
+calculation-dependent units, so they have no static unit mapping for those
+numbers. Only the relative root tolerance has a fixed dimensionless label.
+
 `RoadwayOvertoppingResult.segment_results` preserves the horizontal integration pieces used
 for roadway flow. Each `RoadwayOvertoppingSegmentResult` records the local crest elevation,
 effective horizontal length, local upstream/downstream heads, discharge contribution and

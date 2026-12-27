@@ -9,6 +9,47 @@ rating-curve solvers. It accepts either an absolute water-surface elevation in m
 increasing discharge and nondecreasing absolute elevation. It returns exact tabulated
 stages or linear interpolation inside the supplied range and rejects extrapolation.
 
+## Engineering field units
+
+For a reporting or integration schema, use `field_units` on the public type
+rather than copying a unit string into each individual result record:
+
+```python
+from culvert_solver import BarrelHydraulicResult, CulvertBarrel, field_units
+
+assert field_units(CulvertBarrel)["length"] == "m"
+assert field_units(CulvertBarrel)["roughness"] == "s/m^(1/3)"
+assert field_units(BarrelHydraulicResult)["discharge"] == "m3/s"
+```
+
+The mapping is immutable and describes the numerical fields and physical
+properties of the exact public type, including optional fields and homogeneous
+tuples. It does not contain values, source declarations, or per-instance data.
+A type without a fixed-unit mapping raises `KeyError`. An absent field is not
+assumed dimensionless: nested records have separate schemas, counts and
+indices are not physical units, and some values have context-dependent units.
+
+Unit labels alone do not establish equivalence between quantities. Elevations
+must use a common datum; head, depth, and differences are not absolute
+elevations. Longitudinal gradients use `m/m`, and channel side slopes are
+horizontal-to-vertical ratios (`1`). Neither is a percentage input.
+Manning roughness and roadway weir coefficients are dimensional, not ordinary
+dimensionless multipliers. Empirical inlet constants and their dimensionless
+flow parameters and loss coefficients remain tied to their equations,
+applicability and original sources. For example, HDS-5 q* uses the source's
+SI normalisation Ku = 1.811 for Q/(A sqrt(D)); the modern-box flow parameter
+uses Q/(A sqrt(g D)). Both are treated as dimensionless by their respective
+equations, not interchangeable quantities. Where `entrance_loss_coefficient` is an
+object, the unit applies to its numeric coefficient only.
+
+The API retains the original SI-float contract, with documented source units
+for catalogue records (e.g. HY-8 oval source inches and square feet, CSP
+nominal diameter millimetres), a percent difference diagnostic, and headwall
+skew degrees. These are labels for existing values, not a change in units.
+There is no general conversion or unit-library dependency. Project/file import
+conversion and original/adopted unit evidence remain the responsibility of
+the consumer at its input boundary.
+
 ## Standard culvert defaults
 
 When inlet-control coefficients and entrance-loss coefficients are omitted, the default
@@ -90,6 +131,7 @@ requested discharge below the minimum evaluable submerged-roadway capacity.
 ::: culvert_solver
     options:
       members:
+        - field_units
         - CircularGeometry
         - HorizontalEllipseGeometry
         - Hy8ConcreteOvalGeometry

@@ -5,6 +5,14 @@ sample through the deterministic barrel solver. See the
 [uncertainty guide](../uncertainty.md) for scope and provenance requirements.
 Study orchestration and design acceptance remain downstream concerns.
 
+Uncertainty values do not have a single static unit: `ParameterBounds.unit`
+and `SampledParameter.unit` declare their actual units, validated against
+`HydraulicUncertaintyParameter.unit` where the parameter is known. Retain those
+values, including the source and parameter identity. The fixed
+[field_units](inputs.md#engineering-field-units) schemas do not override this
+existing contract. The same canonical labels are used where the quantities
+also appear in a fixed input or result record.
+
 ::: culvert_solver
     options:
       members:
