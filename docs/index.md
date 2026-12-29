@@ -15,5 +15,7 @@ The [validation guide](validation.md) gives the tested flows, tailwaters and res
 ## Using the library
 
 - [Installation](packaging.md) and [release notes](releases/README.md).
+- [Culvert sizing example](culvert-sizing-example.md) screens three diameters and compares
+  the selected trial against a retained HY-8 run.
 - [API reference](api.md) for inputs, solvers and results.
 - [Computational basis](computational_basis.md) for the methods and their limits.

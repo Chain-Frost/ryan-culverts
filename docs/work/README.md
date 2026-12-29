@@ -15,6 +15,18 @@ migrated task by editing a legacy CS `Owner` field, and do not infer current iss
 from a CS table entry. If an issue links to a CS section, treat that section as background
 context unless the issue explicitly says otherwise.
 
+## Synthetic culvert sizing example
+
+DOC12, [issue #68](https://github.com/Chain-Frost/ryan-culverts/issues/68).
+Owner at handoff is Unassigned. The [worked example](../culvert-sizing-example.md)
+screens three circular concrete pipe diameters and compares the 1.20 m trial with the
+retained HY-8 8.0.1.2 case. The example exercises one discharge and tailwater pair.
+
+On Linux CPython 3.12.16, all 775 tests passed, including five example regressions.
+The example ran successfully. Ruff lint and format, Pyright with the development
+interpreter, Markdown lint, strict MkDocs, Git whitespace, wheel build and isolated
+installed-wheel smoke checks passed. The captured reference was used as stored.
+
 ## HY-8 concrete oval catalogue reproducibility
 
 RCX-C, related to [issue #3](https://github.com/Chain-Frost/ryan-culverts/issues/3).
