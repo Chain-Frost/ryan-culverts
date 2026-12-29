@@ -66,7 +66,7 @@ boundary is deliberately changed.
   tooling target. Python 3.14 remains the preferred development interpreter.
 - Run Windows `verify` on Python 3.11. Run Windows compatibility checks on 3.15 for
   pull requests and on 3.14 and 3.15 for pushes to `main`. Exercise the README example
-  with the installed wheel on 3.15. Keep the Windows, Linux and macOS wheel checks on
+  with the installed wheel on 3.15. Keep the Windows and Linux wheel checks on
   3.11 for pull requests and 3.14 for pushes to `main`.
 - When an interpreter is unavailable locally, run the available checks and report the
   gap so CI or a local checkout can complete verification.
@@ -82,8 +82,8 @@ boundary is deliberately changed.
 ## Efficient CI updates
 
 - Windows is the primary validation platform. Preserve the full Windows source checks
-  and installed-wheel acceptance. Keep Linux and macOS coverage to the existing small
-  portable-wheel smoke tests unless a task explicitly needs broader platform work.
+  and installed-wheel acceptance. Linux is the secondary validation platform and runs
+  the portable-wheel smoke tests.
 - Run focused local checks while editing. Batch related changes into a reviewable
   checkpoint and push once after those checks, rather than after each file or small fix.
   Several local commits may be included in that one push.
