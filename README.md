@@ -51,6 +51,15 @@ The water surface is 0.850 m above the inlet invert.
   [development and packaging](https://chain-frost.github.io/ryan-culverts/packaging/) and
   [contributor instructions](https://github.com/Chain-Frost/ryan-culverts/blob/main/AGENTS.md).
 
+## Related workflows
+
+Use [Run HY-8](https://github.com/Chain-Frost/run-hy8) to write projects or run the
+native Windows solver. For a comparison, match the datum, inlet configuration,
+roughness, tailwater, discharge and road profile before comparing headwater elevations.
+[Ryan Crossings](https://github.com/Chain-Frost/ryan-crossings) covers alternatives,
+uncertainty and floodways. [Ryan Tools](https://github.com/Chain-Frost/ryan-tools)
+provides project scripts and reporting workflows.
+
 ## License
 
 This project is licensed under the [Sustainable Use License v1.0](https://github.com/Chain-Frost/ryan-culverts/blob/main/LICENSE)
