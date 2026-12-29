@@ -15,6 +15,18 @@ migrated task by editing a legacy CS `Owner` field, and do not infer current iss
 from a CS table entry. If an issue links to a CS section, treat that section as background
 context unless the issue explicitly says otherwise.
 
+## HY-8 concrete oval catalogue reproducibility
+
+RCX-C, related to [issue #3](https://github.com/Chain-Frost/ryan-culverts/issues/3).
+Owner: Unassigned at review handoff. The generator reproduced all 23 rows from the pinned
+run-hy8 source. The offline check verifies catalogue provenance and the full ordered
+table against the committed manifest.
+
+On Linux Python 3.12, all 770 tests passed. Ruff lint and format, Pyright, Markdown
+lint, strict MkDocs, Git whitespace, and isolated installed-wheel smoke checks passed.
+The generator's offline and explicit upstream checks both passed with only the
+standard library available. No native HY-8 executable comparison was run.
+
 ## Floodway stage-gap regression
 
 RTA-1, [issue #50](https://github.com/Chain-Frost/ryan-culverts/issues/50).

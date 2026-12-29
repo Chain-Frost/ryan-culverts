@@ -43,6 +43,9 @@ jobs:
           python-version: "3.11"
           cache: pip
 
+      - name: Verify pinned HY-8 concrete oval catalogue
+        run: python scripts/generate_hy8_oval_catalogue.py --check
+
       - name: Check GitHub Actions workflows
         shell: pwsh
         env:

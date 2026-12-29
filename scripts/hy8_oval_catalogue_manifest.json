@@ -1,0 +1,9 @@
+{
+  "source_commit": "28e7909afd5ae53c4357380ef70c5f2e482c917d",
+  "source_sha256": "9f66a5854659450f0e3d2e0ea58dc1ec6d7404b9d812551059cbd48705d63bed",
+  "run_hy8_version": "2026.10.05.1",
+  "hy8_version": "8.0.1.2",
+  "shapedb_sha256": "2479e9444feaff529313e18a1b26fc2de4f6b6c541db58477da6bebc602164a7",
+  "shapedb_path": "/Elliptical/Concrete/Categories/Category 1/Sub Category 1",
+  "rows_sha256": "e1fa11ff7430ea2b570b628afc21b717acc06b273fffa0d1e4a387a7b1b91acf"
+}

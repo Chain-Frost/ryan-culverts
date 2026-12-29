@@ -130,6 +130,26 @@ and Manning roughness. Source: HY-8 8.0.1.2 / `run-hy8` merge commit
 Section VII.C (the standard oval is constructed from two pairs of arcs,
 not a mathematical ellipse).
 
+The runtime snapshot is generated from the pinned [run-hy8 concrete catalogue][oval-source].
+Python 3.11 or later can check its recorded provenance and every row offline:
+
+```console
+python scripts/generate_hy8_oval_catalogue.py --check
+```
+
+To compare directly with upstream, save the linked file as `ellipse_catalogue.py` with
+its original bytes. Run:
+
+```console
+python scripts/generate_hy8_oval_catalogue.py --source ellipse_catalogue.py --check
+```
+
+Omit `--check` to regenerate the runtime module from that verified source. The
+manifest in `scripts/hy8_oval_catalogue_manifest.json` records the pin, source
+and ShapeDB digests, and the digest of the generated rows in source order.
+
+[oval-source]: https://raw.githubusercontent.com/Chain-Frost/run-hy8/28e7909afd5ae53c4357380ef70c5f2e482c917d/src/run_hy8/ellipse_catalogue.py
+
 `Hy8ConcreteOvalGeometry.from_mm(span_mm, rise_mm)` selects an exact nominal
 catalogue row; arbitrary sizes, orientation reversal and interpolation are
 rejected. The unscaled source radii join at tangent circular arcs, and all
