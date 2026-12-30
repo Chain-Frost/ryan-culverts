@@ -15,6 +15,27 @@ migrated task by editing a legacy CS `Owner` field, and do not infer current iss
 from a CS table entry. If an issue links to a CS section, treat that section as background
 context unless the issue explicitly says otherwise.
 
+## Hydraulic defaults and entrance selection
+
+[Issue #75](https://github.com/Chain-Frost/ryan-culverts/issues/75), RC-D1 through
+RC-D7. Owner at handoff is Unassigned. See the
+[entrance selection rules](../api/inputs.md#selecting-a-physical-entrance).
+The standalone and barrel calculations share the inlet resolver. The four
+depth calculations share the same absolute and relative tolerances as before.
+
+All 862 tests passed on Linux Python 3.12.16, including the 36 geometry
+and material combinations and the 20 retained standard matrix replays.
+Independent review reproduced 168 default solves against `a031467` with
+identical heads, controls, regimes and warnings. For a 1 m CSP with
+1.5 m³/s flow, the headwall-only example reduced the outlet-controlled
+stage by 0.07439 m, matching the change in entrance loss computed from
+the velocity head. Explicitly paired headwall results agreed.
+
+Ruff lint and format, Pyright, Markdown lint, strict MkDocs, whitespace,
+wheel verification and isolated installation smoke checks passed. The
+local AnyIO plugin emitted a pytest deprecation warning. No new native
+HY-8 comparison was run. Retained reference data were unchanged.
+
 ## Circular CSP inlet default
 
 [Issue #73](https://github.com/Chain-Frost/ryan-culverts/issues/73).
