@@ -160,13 +160,17 @@ def _restore_version_sources(
 def _run_build(output_dir: Path) -> int:
     """Build a wheel into temporary storage and return the frontend exit status."""
     command = [sys.executable, "-m", "build", "--wheel", "--outdir", str(output_dir)]
-    return subprocess.run(command, cwd=PROJECT_ROOT, check=False).returncode
+    return subprocess.run(  # noqa: S603 - repository-defined Python build command
+        command, cwd=PROJECT_ROOT, check=False
+    ).returncode
 
 
 def _run_verification(wheel: Path) -> int:
     """Verify a staged wheel without importing from the source checkout."""
     command = [sys.executable, str(PROJECT_ROOT / "scripts" / "verify_wheel.py"), str(wheel)]
-    return subprocess.run(command, cwd=PROJECT_ROOT, check=False).returncode
+    return subprocess.run(  # noqa: S603 - repository-defined Python wheel verification command
+        command, cwd=PROJECT_ROOT, check=False
+    ).returncode
 
 
 def promote_wheel(wheel: Path) -> Path:

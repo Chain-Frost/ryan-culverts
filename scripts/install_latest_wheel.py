@@ -67,7 +67,7 @@ def main(argv: list[str] | None = None) -> int:
         print("Dry run completed successfully.")
         return 0
 
-    result = subprocess.run(command, check=False)
+    result = subprocess.run(command, check=False)  # noqa: S603 - fixed pip command with a selected local wheel
     if result.returncode != 0:
         print(f"ERROR: pip exited with status {result.returncode}", file=sys.stderr)
         return result.returncode

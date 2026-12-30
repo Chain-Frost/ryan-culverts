@@ -15,6 +15,18 @@ migrated task by editing a legacy CS `Owner` field, and do not infer current iss
 from a CS table entry. If an issue links to a CS section, treat that section as background
 context unless the issue explicitly says otherwise.
 
+## Ruff exemption audit
+
+[Issue #81](https://github.com/Chain-Frost/ryan-culverts/issues/81). Owner at
+handoff is Unassigned. The Ruff configuration drops stale constructor-docstring
+and commented-out-code exemptions. The three subprocess exemptions now identify
+the individual build, wheel verification and installation calls.
+
+On Linux CPython 3.12.16, 862 tests passed. Ruff 0.16.6 lint and formatting,
+Pyright for the two affected scripts, and Git whitespace checks passed.
+The local AnyIO plugin emitted a pytest deprecation warning.
+Native HY-8 and installed-wheel checks were not run locally.
+
 ## Hydraulic defaults and entrance selection
 
 [Issue #75](https://github.com/Chain-Frost/ryan-culverts/issues/75), RC-D1 through
