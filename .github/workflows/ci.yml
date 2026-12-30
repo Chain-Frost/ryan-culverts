@@ -152,7 +152,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
   installed-wheel:
-    # A failed source, style, or documentation check must not start three wheel builds.
+    # A failed source, style, or documentation check must not start either portable wheel job.
     # The required verify check still reports the original failure.
     needs: verify
     # PR and release-tag rulesets require different names for this wheel check.
@@ -163,7 +163,7 @@ jobs:
       # Main and same-revision reruns retain complete failure diagnostics.
       fail-fast: ${{ github.event_name == 'pull_request' && github.run_attempt == 1 }}
       matrix:
-        os: [windows-latest, ubuntu-latest, macos-latest]
+        os: [windows-latest, ubuntu-latest]
 
     steps:
       - name: Checkout repository

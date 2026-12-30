@@ -37,8 +37,9 @@ to `main`. It runs compilation, strict typing, tests, a package build and `pip c
 On Python 3.15 it also installs the wheel and runs the README headwater calculation
 through the public API outside the source tree.
 
-Windows, Linux, and macOS jobs smoke-test standalone and vendored wheels outside the
-source tree on Python 3.11 for pull requests and Python 3.14 for pushes to `main`.
+Windows is the primary CI platform. Windows and Linux smoke-test standalone and
+vendored wheels outside the source tree on Python 3.11 for pull requests and Python
+3.14 for pushes to `main`. Linux provides secondary CI coverage.
 
 The Pyright and Ruff version targets describe the supported development baseline;
 they do not select or restrict the interpreter used to build the package.
