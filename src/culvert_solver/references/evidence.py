@@ -32,8 +32,8 @@ class VerificationLevel(StrEnum):
     """Kind of evidence held for a particular behaviour and stated domain."""
 
     V0 = "V0"  # Experimental or unresolved
-    V1 = "V1"  # Regression or implementation consistency
-    V2 = "V2"  # Independent analytical calculation or invariant
+    V1 = "V1"  # Regression, implementation consistency or internal invariants
+    V2 = "V2"  # Independent analytical or numerical benchmark
     V3 = "V3"  # Published or version-pinned external comparison
     V4 = "V4"  # Project-specific validation and acceptance
 
@@ -82,6 +82,17 @@ _HDS5_PROFILES = SourceReference(
     url=_HDS5_CRITICAL_DEPTH.url,
     applicability="Forward culvert energy balance, profile types and hydraulic control.",
 )
+_HDS5_CROSSING = SourceReference(
+    source_id="FHWA-HDS5-2012-CROSSING-PERFORMANCE",
+    publication=_HDS5_CRITICAL_DEPTH.publication,
+    edition=_HDS5_CRITICAL_DEPTH.edition,
+    locator="Sections 3.2 and 3.3, performance curves and multiple barrels (printed pages 3.20 and 3.26)",
+    url=_HDS5_CRITICAL_DEPTH.url,
+    applicability=(
+        "Performance curves evaluate headwater over a range of discharges. "
+        "Identical barrels can share flow equally. Unequal barrel properties or elevations require a coupled solution."
+    ),
+)
 _HERMITE_BRIDGE = SourceReference(
     source_id="RYAN-CULVERTS-INLET-TRANSITION",
     publication="Ryan Culverts computational basis",
@@ -108,7 +119,7 @@ CAPABILITY_EVIDENCE = (
             VerificationEvidence(
                 VerificationLevel.V2,
                 ("tests/test_engineering_evidence.py::test_elliptical_quarter_depth_critical_flow",),
-                "Analytical quarter-depth ellipse, checked through the numerical critical-depth solve.",
+                "Analytical quarter-depth ellipse, checked through the numerical solve at three similarity scales.",
                 "Interior free-surface solution. Crown and dry limits have separate tests.",
             ),
         ),
@@ -177,6 +188,7 @@ CAPABILITY_EVIDENCE = (
         capability="crossing_and_rating",
         applicability="Parallel barrel groups sharing headwater and the applicable downstream boundary.",
         sources=(
+            MethodSource(_HDS5_CROSSING, SourceRole.PRIMARY_METHOD),
             MethodSource(NCHRP_734_REPRESENTATIVE_BARREL, SourceRole.PRIMARY_METHOD),
             MethodSource(_HY8_CROSSING, SourceRole.IMPLEMENTATION_COMPARISON),
         ),
@@ -219,7 +231,7 @@ CAPABILITY_EVIDENCE = (
                 VerificationLevel.V3,
                 ("tests/test_external_manning_validation.py",),
                 "HEC-RAS 7.0.1 offline normal-depth comparison across four section shapes and two flow scales.",
-                "Fixture cases only. The comparison establishes no acceptance for a specific receiving reach.",
+                "Uniform-flow normal depth only, without comparison of coupled crossing hydraulics or backwater.",
             ),
         ),
     ),

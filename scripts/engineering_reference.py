@@ -100,13 +100,14 @@ def render_capability_evidence() -> str:
                     publication,
                     reference.edition,
                     reference.locator,
+                    reference.applicability,
                 )
             )
     return "\n\n".join(
         (
             _table(("Capability", "Applicability", "Level", "Evidence", "Limits", "Locator"), evidence_rows),
             "### Method and comparison sources",
-            _table(("Capability", "Role", "Publication", "Edition", "Locator"), source_rows),
+            _table(("Capability", "Role", "Publication", "Edition", "Locator", "Source applicability"), source_rows),
         )
     )
 

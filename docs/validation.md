@@ -18,8 +18,8 @@ describes the evidence held for a bounded behaviour.
 | Level | Evidence held |
 | --- | --- |
 | V0 | Experimental or unresolved behaviour, with explicit scope or a tracked gap |
-| V1 | Regression or consistency checks, including offline replay of prior local behaviour |
-| V2 | Independently derived analytical values, numerical benchmarks or invariants |
+| V1 | Regression, consistency and internal invariant checks, including offline replay of prior local behaviour |
+| V2 | Independently derived analytical or numerical benchmarks |
 | V3 | Published examples or version-pinned external implementation comparisons |
 | V4 | Project-specific validation with acceptance criteria and recorded review |
 
@@ -48,12 +48,17 @@ independently evaluated values `y` and `y + A/(2T)`. It also checks the
 Froude number against unity. The test derives the reference input and expected
 answers without calling the package's geometry routines.
 
+The benchmark also scales every length by `λ = 0.25` and `λ = 4`. Because
+area scales by `λ²` and top width by `λ`, the reference discharge scales by
+`λ^(5/2)`. Depth and specific energy scale by `λ`, with Froude number fixed
+at one.
+
 The absolute depth and energy tolerances are both `2e-7 m`. The benchmark is at
 metre scale and the tolerances allow for the configured `1e-7 m` absolute depth
 stopping criterion plus its relative and floating-point terms. The dimensionless
-Froude tolerance is `2e-6`. At this section the magnitude of the Froude slope is
-about `6/m`, so the depth tolerance permits approximately `1.2e-6`
-Froude variation. The benchmark applies to an interior free-surface critical
+Froude tolerance is `2e-6/λ`. At the base section the magnitude of the Froude
+slope is about `6/m`, so the depth tolerance permits approximately
+`1.2e-6/λ` Froude variation. The benchmark applies to an interior free-surface critical
 condition and uses numerical, equation-level tolerances.
 
 ## Crossing continuity and control transitions
