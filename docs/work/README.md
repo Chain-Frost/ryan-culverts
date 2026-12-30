@@ -15,6 +15,20 @@ migrated task by editing a legacy CS `Owner` field, and do not infer current iss
 from a CS table entry. If an issue links to a CS section, treat that section as background
 context unless the issue explicitly says otherwise.
 
+## Circular CSP inlet default
+
+[Issue #73](https://github.com/Chain-Frost/ryan-culverts/issues/73).
+Owner at handoff is Unassigned. The [standalone calculation](../api/methods.md)
+now uses the projecting inlet adopted in #30. Four new cases failed before
+the fix. They check agreement with the barrel solver and explicit projecting
+coefficients across three flow regimes, plus headwall override precedence.
+
+On Linux CPython 3.12.16, 94 resolver, inlet and regime tests and all 788
+suite cases passed. Ruff lint and formatting, Pyright, Markdown lint, strict
+MkDocs, Git whitespace, wheel verification and isolated installed-wheel smoke
+checks passed. The installed wheel reproduced all three inlet comparisons.
+No native HY-8 comparison was run or retained data changed.
+
 ## Hydraulic API documentation pilot
 
 [Issue #71](https://github.com/Chain-Frost/ryan-culverts/issues/71).

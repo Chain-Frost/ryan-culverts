@@ -23,6 +23,8 @@ from culvert_solver import (
     InvalidInputError,
     RectangularGeometry,
     SourceReference,
+    calculate_inlet_control_headwater,
+    solve_barrel_hydraulics,
 )
 from culvert_solver.geometry.base import CrossSectionGeometry
 from culvert_solver.outlet_control.losses import (
@@ -113,6 +115,26 @@ class TestResolveInletCoefficients:
         result = resolve_inlet_coefficients(barrel)
         assert result.basis is InletSelectionBasis.GEOMETRY_MATERIAL_DEFAULT
         assert result.coefficients is CIRCULAR_CMP_PROJECTING
+
+    @pytest.mark.parametrize("discharge", [0.25, 0.45, 0.60], ids=["unsubmerged", "transition", "submerged"])
+    def test_csp_inlet_defaults_match_projecting_pipe(self, discharge: float) -> None:
+        barrel = _circular_barrel(material=CORRUGATED_STEEL)
+        standalone = calculate_inlet_control_headwater(barrel, discharge)
+        projecting = calculate_inlet_control_headwater(barrel, discharge, coefficients=CIRCULAR_CMP_PROJECTING)
+        solved = solve_barrel_hydraulics(barrel, discharge, tailwater=barrel.outlet_invert)
+
+        assert standalone == projecting
+        assert solved.inlet_control_headwater_elevation == projecting.headwater_elevation
+
+    def test_csp_headwall_selection_takes_precedence_over_projecting_default(self) -> None:
+        barrel = _circular_barrel(material=CORRUGATED_STEEL)
+        attached = _circular_barrel(material=CORRUGATED_STEEL, inlet_coefficients=CIRCULAR_CMP_HEADWALL)
+        headwall = calculate_inlet_control_headwater(barrel, 0.60, coefficients=CIRCULAR_CMP_HEADWALL)
+        projecting = calculate_inlet_control_headwater(barrel, 0.60)
+
+        assert headwall.headwater_depth != projecting.headwater_depth
+        assert calculate_inlet_control_headwater(attached, 0.60) == headwall
+        assert calculate_inlet_control_headwater(attached, 0.60, coefficients=CIRCULAR_CMP_PROJECTING) == projecting
 
     def test_geometry_material_default_circular_requires_material(self) -> None:
         barrel = _circular_barrel(material=None)
