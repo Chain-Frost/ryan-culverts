@@ -91,8 +91,9 @@ boundary is deliberately changed.
   then update the branch once. Avoid one Contents API commit per edited file.
 - Continue the assigned PR branch. Do not create empty commits just to trigger CI or
   repeat successful jobs when retrying a diagnosed transient failure.
-- Rerun the existing PR revision when complete failure diagnostics are needed. Pytest
-  and matrix fail-fast limits apply only to the first PR attempt.
+- Every PR attempt runs the lightweight pytest modules first and stops at the first failure.
+  Run pytest locally or use the main-push CI run for full pytest failure diagnostics.
+  Installed-wheel matrix cancellation applies only to the first PR attempt.
 - Keep required validation on the final pushed commit. Do not use skip-CI commit markers
   to bypass it. Preserve every main push's release validation and its concurrency policy.
 - Ordinary CI needs source and tracked comparison fixtures, not hydrated reference PDFs
