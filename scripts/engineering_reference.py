@@ -4,6 +4,7 @@ from culvert_solver import (
     AUSTROADS_CSP_REFERENCE,
     BOX_LOSS_FLARED_30_75,
     BOX_LOSS_PARALLEL_0,
+    CAPABILITY_EVIDENCE,
     CONCRETE_BOX,
     CONCRETE_PIPE,
     CORRUGATED_STEEL,
@@ -27,6 +28,7 @@ from culvert_solver import (
 
 MARKER = "<!-- generated-engineering-parameters -->"
 DEFAULTS_MARKER = "<!-- generated-standard-culvert-defaults -->"
+EVIDENCE_MARKER = "<!-- generated-capability-evidence -->"
 
 
 def _table(headers: tuple[str, ...], rows: list[tuple[str, ...]]) -> str:
@@ -43,7 +45,14 @@ def render_standard_culvert_defaults() -> str:
     """Render the default inlet and entrance-loss selections from the solver policy."""
     defaults = DEFAULT_SOLVER_CONFIGURATION
     rows = [
-        (label, inlet.name, entrance.name, str(entrance.ke))
+        (
+            label,
+            inlet.name,
+            entrance.name,
+            str(entrance.ke),
+            f"{inlet.reference.locator}; Chart {inlet.chart}, Scale {inlet.scale}",
+            entrance.reference.locator,
+        )
         for label, inlet, entrance in (
             (
                 "Circular `CONCRETE_PIPE`",
@@ -62,7 +71,45 @@ def render_standard_culvert_defaults() -> str:
             ),
         )
     ]
-    return _table(("Geometry/material", "Inlet", "Entrance", "Ke"), rows)
+    return _table(("Geometry/material", "Inlet", "Entrance", "Ke", "Inlet source locator", "Loss source locator"), rows)
+
+
+def render_capability_evidence() -> str:
+    """Render the same bounded verification and source records exposed in Python."""
+    evidence_rows = [
+        (
+            capability.capability.replace("_", " "),
+            capability.applicability,
+            evidence.level.value,
+            evidence.coverage,
+            evidence.limitation,
+            "<br>".join(locator if locator.startswith("https://") else f"`{locator}`" for locator in evidence.locators),
+        )
+        for capability in CAPABILITY_EVIDENCE
+        for evidence in capability.verification
+    ]
+    source_rows: list[tuple[str, ...]] = []
+    for capability in CAPABILITY_EVIDENCE:
+        for source in capability.sources:
+            reference = source.reference
+            publication = f"[{reference.publication}]({reference.url})" if reference.url else reference.publication
+            source_rows.append(
+                (
+                    capability.capability.replace("_", " "),
+                    source.role.value.replace("_", " "),
+                    publication,
+                    reference.edition,
+                    reference.locator,
+                    reference.applicability,
+                )
+            )
+    return "\n\n".join(
+        (
+            _table(("Capability", "Applicability", "Level", "Evidence", "Limits", "Locator"), evidence_rows),
+            "### Method and comparison sources",
+            _table(("Capability", "Role", "Publication", "Edition", "Locator", "Source applicability"), source_rows),
+        )
+    )
 
 
 def render_engineering_parameters() -> str:
@@ -219,4 +266,6 @@ def on_page_markdown(markdown: str, **_: object) -> str:
         markdown = markdown.replace(MARKER, render_engineering_parameters())
     if DEFAULTS_MARKER in markdown:
         markdown = markdown.replace(DEFAULTS_MARKER, render_standard_culvert_defaults())
+    if EVIDENCE_MARKER in markdown:
+        markdown = markdown.replace(EVIDENCE_MARKER, render_capability_evidence())
     return markdown

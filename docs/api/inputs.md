@@ -115,6 +115,25 @@ A project-sourced custom coefficient can instead be supplied explicitly with
 its own provenance and documented material applicability. Shape matching
 alone does not establish that an empirical coefficient is suitable.
 
+### Default audit
+
+Read the [generated parameter and publication register](builtins.md) alongside
+the default entrance table above. The entrance table is generated from
+`DEFAULT_SOLVER_CONFIGURATION` and includes the source locators, chart and scale.
+After a solve, use the selection records on `BarrelHydraulicResult` to inspect
+the selected values, basis, provenance, and applicability notices.
+
+| Input | When omitted or unresolved | Audit evidence |
+| --- | --- | --- |
+| Inlet and entrance loss | Resolve an applicable paired treatment or use the configured geometry/material defaults. Explicit values take precedence and a numeric loss by itself establishes no entrance geometry. | Inlet and entrance-loss selections and the treatment advisory on the result |
+| Barrel roughness | Supply roughness to the barrel or first run the appropriate material/CSP resolver. CSP and HDPE generic fallbacks require opt-in. | Roughness selection with applicable source and notices when attached to the barrel |
+| Outlet exit loss | Use HDS-5 Equation 3.4c's standard reservoir/pool coefficient when the downstream receiving velocity is negligible. | `STANDARD_EXIT_LOSS_SELECTION` and the resolved exit-loss selection |
+| Tailwater | Supply stage or an explicit downstream boundary, using the receiving flow and a common elevation datum. | Tailwater method, source and input-specific provenance on the result |
+| Roadway discharge coefficient | Supply an explicit coefficient when modelling roadway flow. | Selected crest/surface input and coefficient provenance where supplied |
+
+See the [capability evidence](../validation.md#capability-evidence) for the
+applicability and verification boundaries.
+
 ### Canonical CSP barrel construction
 
 `CulvertBarrel.roughness` remains an explicit SI input. The core barrel dataclass does

@@ -224,6 +224,14 @@ from .profiles.longitudinal import (
     HydraulicProfileState,
     LongitudinalHydraulicProfile,
 )
+from .references.evidence import (
+    CAPABILITY_EVIDENCE,
+    CapabilityEvidence,
+    MethodSource,
+    SourceRole,
+    VerificationEvidence,
+    VerificationLevel,
+)
 from .references.models import SourceReference
 from .roadway.overtopping import (
     RoadwayOvertoppingResult,
@@ -281,6 +289,7 @@ __all__: list[str] = [
     "BOX_CONCRETE_PARALLEL_WINGWALLS_0",
     "BOX_LOSS_FLARED_30_75",
     "BOX_LOSS_PARALLEL_0",
+    "CAPABILITY_EVIDENCE",
     "CIRCULAR_CMP_HEADWALL",
     "CIRCULAR_CMP_MITERED",
     "CIRCULAR_CMP_PROJECTING",
@@ -335,6 +344,7 @@ __all__: list[str] = [
     "BoundedParameterSpec",
     "BoxCrownTreatment",
     "BoxWingwallTreatment",
+    "CapabilityEvidence",
     "ChannelNormalDepthResult",
     "CircularGeometry",
     "ControlType",
@@ -390,6 +400,7 @@ __all__: list[str] = [
     "LongitudinalHydraulicProfile",
     "ManningChannelTailwater",
     "ManningRoughnessSelection",
+    "MethodSource",
     "ModernBoxInlet",
     "ModernBoxInletCoefficients",
     "ModernBoxInletResult",
@@ -419,6 +430,7 @@ __all__: list[str] = [
     "SampledParameter",
     "SolverConfiguration",
     "SourceReference",
+    "SourceRole",
     "TailwaterBoundary",
     "TailwaterCondition",
     "TailwaterInput",
@@ -429,6 +441,8 @@ __all__: list[str] = [
     "TailwaterResolution",
     "TrapezoidalChannel",
     "UniformParameterSpec",
+    "VerificationEvidence",
+    "VerificationLevel",
     "VerticalEllipseGeometry",
     "WaterSurfaceProfile",
     "__version__",
