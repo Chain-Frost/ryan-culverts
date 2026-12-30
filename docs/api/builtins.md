@@ -3,11 +3,20 @@
 Standard records are explicit, inspectable inputs. Their attached source records and
 applicability limits remain part of the engineering contract.
 
+See [capability evidence](../validation.md#capability-evidence) for the scope of
+the comparison and verification records available through Python.
+
 <!-- generated-engineering-parameters -->
 
 ::: culvert_solver
     options:
       members:
+        - CAPABILITY_EVIDENCE
+        - CapabilityEvidence
+        - MethodSource
+        - SourceRole
+        - VerificationEvidence
+        - VerificationLevel
         - DEFAULT_SOLVER_CONFIGURATION
         - CONCRETE
         - CONCRETE_BOX

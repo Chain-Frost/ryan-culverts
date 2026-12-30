@@ -9,6 +9,53 @@ logic. Independent evidence remains limited for water-surface profiles, hydrauli
 and transitions between free-surface and pressurised flow. For design use, verify the
 method's applicability and check results for the proposed crossing and flow conditions.
 
+## Capability evidence
+
+Use `culvert_solver.CAPABILITY_EVIDENCE` to inspect the same records as the
+tables below. Each capability identifies relevant source roles and separately
+describes the evidence held for a bounded behaviour.
+
+| Level | Evidence held |
+| --- | --- |
+| V0 | Experimental or unresolved behaviour, with explicit scope or a tracked gap |
+| V1 | Regression or consistency checks, including offline replay of prior local behaviour |
+| V2 | Independently derived analytical values, numerical benchmarks or invariants |
+| V3 | Published examples or version-pinned external implementation comparisons |
+| V4 | Project-specific validation with acceptance criteria and recorded review |
+
+A capability can hold several levels for different behaviours. Publication
+authority and verification level are independent. HDS-5 defines the adopted
+inlet method, the project defines the digital bridge, and a retained HY-8
+output supports the compared configuration. A project or manufacturer parameter
+can take precedence where the public resolver supports the override and the
+parameter applies. Follow the [source review register](references.md) for adoption
+decisions and the [defaults audit](api/inputs.md#default-audit) for selection rules.
+
+The pilot has no V4 records. Site geometry, actual approach and receiving conditions,
+design events, applicable jurisdictional criteria, and the project review remain
+necessary for project-specific acceptance.
+
+<!-- generated-capability-evidence -->
+
+### Elliptical critical-flow benchmark
+
+For a free-surface ellipse with semi-span `a = 1.1 m` and semi-rise `b = 0.65 m`,
+the quarter-depth area is `A = ab (π/3 − √3/4)`, the top width is `T = a√3`,
+and the known depth is `y = b/2`. The test supplies
+`Q = √(g A³/T)` with `g = 9.81 m/s²`, following the critical condition in
+HDS-5 Equation 1.1, and compares the returned depth and energy with the
+independently evaluated values `y` and `y + A/(2T)`. It also checks the
+Froude number against unity. The test derives the reference input and expected
+answers without calling the package's geometry routines.
+
+The absolute depth and energy tolerances are both `2e-7 m`. The benchmark is at
+metre scale and the tolerances allow for the configured `1e-7 m` absolute depth
+stopping criterion plus its relative and floating-point terms. The dimensionless
+Froude tolerance is `2e-6`. At this section the magnitude of the Froude slope is
+about `6/m`, so the depth tolerance permits approximately `1.2e-6`
+Froude variation. The benchmark applies to an interior free-surface critical
+condition and uses numerical, equation-level tolerances.
+
 ## Crossing continuity and control transitions
 
 The December 2026 audit used a 1 m concrete pipe, 25 m length, Manning n of
