@@ -26,11 +26,28 @@ from ..outlet_control.losses import EntranceLossCoefficient
 
 @dataclass(frozen=True, slots=True)
 class SolverConfiguration:
-    """Immutable configuration object holding solver-facing defaults and policies.
+    """Project defaults for matching geometry and material combinations.
 
-    This class decouples hardcoded library defaults from the resolution logic,
-    allowing consumers to inject project-specific defaults without mutating
-    global state.
+    Parameters
+    ----------
+    default_circular_concrete_inlet : InletCoefficients, optional
+        Concrete pipe inlet treatment, square edge by default.
+    default_circular_cmp_inlet : InletCoefficients, optional
+        Corrugated steel pipe treatment, projecting by default.
+    default_rectangular_inlet : InletCoefficients, optional
+        Concrete box treatment, flared wingwalls by default.
+    default_circular_concrete_loss : EntranceLossCoefficient, optional
+        Concrete pipe entrance loss factor and source.
+    default_circular_cmp_loss : EntranceLossCoefficient, optional
+        Corrugated steel entrance loss factor and source.
+    default_rectangular_loss : EntranceLossCoefficient, optional
+        Concrete box entrance loss factor and source.
+
+    Notes
+    -----
+    Explicit overrides take precedence over barrel selections, followed by
+    these defaults. Keep each inlet treatment and loss factor consistent
+    with the constructed entrance. Ellipses require explicit selections.
     """
 
     default_circular_concrete_inlet: InletCoefficients = INLET_CONCRETE_SQUARE

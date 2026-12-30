@@ -26,38 +26,51 @@ def solve_group_hydraulics(
     configuration: SolverConfiguration | None = None,
     g: float = GRAVITATIONAL_ACCELERATION,
 ) -> GroupHydraulicResult:
-    """Solve hydraulics for a group of N identical parallel culvert barrels.
-
-    Discharge is equally distributed across all N identical barrels:
-        Q_barrel = Q_total / N
-
-    For ``N > 1``, the result carries a structured representative-barrel applicability
-    notice. The assumption supports total-flow calculation under sufficiently uniform
-    approach conditions, but does not establish exact barrel-specific flow or velocity.
+    """Solve a group of identical parallel barrels at a specified total flow.
 
     Parameters
     ----------
     group : CulvertGroup
-        Group domain model containing barrel definition and barrel quantity N >= 1.
+        Identical parallel barrels sharing water levels.
     total_discharge : float
-        Total volumetric discharge through the entire culvert group (m³/s), strictly positive.
+        Positive group flow (m³/s) before division among barrels.
     tailwater : TailwaterInput
-        Absolute tailwater elevation (m) or a boundary resolved at total group discharge.
-    inlet_coefficients : InletCoefficients | None, optional
-        Inlet control regression constants.
-    entrance_loss_coefficient : float | EntranceLossCoefficient | None, optional
-        Entrance loss coefficient Ke for outlet control.
-    entrance_loss_source : SourceReference | None, optional
-        Provenance for a numeric entrance-loss override.
-    configuration : SolverConfiguration | None, optional
-        Injectable project defaults used only when explicit and barrel values are absent.
-    g : float, default=GRAVITATIONAL_ACCELERATION
-        Gravitational acceleration (m/s²).
+        Absolute downstream stage (m) or a boundary evaluated at total group discharge.
+    inlet_coefficients : InletCoefficients, optional
+        Inlet constants for this geometry and treatment, overriding the barrel selection.
+    entrance_loss_coefficient : float | EntranceLossCoefficient, optional
+        Nonnegative entrance loss factor Ke (dimensionless) for outlet control.
+    entrance_loss_source : SourceReference, optional
+        Provenance for a numeric entrance loss override only.
+    configuration : SolverConfiguration, optional
+        Project defaults used after explicit and barrel-specific selections.
+    g : float, optional
+        Positive gravitational acceleration (m/s²).
 
-    Returns:
+    Returns
     -------
     GroupHydraulicResult
-        Hydraulic solution for the group and its representative single barrel.
+        Total and representative flows (m³/s), shared stage (m), barrel
+        solution and any equal-flow applicability notice.
+
+    Raises
+    ------
+    InvalidInputError
+        Flow or gravity is nonpositive, the boundary is invalid or the selected
+        coefficients are unavailable or inapplicable.
+    ConvergenceError
+        A required hydraulic root cannot be resolved.
+
+    Notes
+    -----
+    Resolve tailwater once, then solve one barrel at Q/N for N barrels.
+    For N greater than one, the equal split assumes sufficiently uniform
+    approach flow. Individual velocities may differ with a skewed approach
+    or depressed barrels.
+
+    References
+    ----------
+    NCHRP Report 734 (2012), chapter 5, p. 49.
     """
     if not isinstance(group, CulvertGroup):  # pyright: ignore[reportUnnecessaryIsInstance]
         msg = "group must be an instance of CulvertGroup."

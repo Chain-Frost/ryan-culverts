@@ -130,7 +130,13 @@ class HeadLossComponents:
 
 @dataclass(frozen=True, slots=True)
 class ConvergenceRecord:
-    """Labelled numerical root result retained for engineering audit."""
+    """Numerical evidence for a named calculation.
+
+    Interpret the root, bracket and residual in the units of that calculation.
+    For example, a crossing stage root and bracket are elevations (m), while
+    the flow residual is in m³/s. Convergence alone does not establish
+    hydraulic applicability.
+    """
 
     calculation: ConvergenceCalculation
     result: RootResult
@@ -138,7 +144,37 @@ class ConvergenceRecord:
 
 @dataclass(frozen=True, slots=True)
 class BarrelHydraulicResult:
-    """Hydraulic calculation results for a single culvert barrel."""
+    """Hydraulic solution and diagnostic evidence for one barrel.
+
+    Attributes
+    ----------
+    discharge : float
+        Single-barrel flow (m³/s).
+    headwater_elevation : float
+        Upstream water level (m) on the project datum.
+    headwater_depth : float
+        Headwater above the inlet invert (m).
+    tailwater_elevation : float
+        Receiving water level (m) on the same datum.
+    tailwater_depth : float
+        Nonnegative depth above the outlet invert (m).
+    outlet_depth : float
+        Barrel flow depth used at the outlet (m), which can differ from tailwater depth.
+    velocity_outlet : float
+        Outlet velocity (m/s) for the selected flow section.
+    full_flow_length : float
+        Length of the full portion (m).
+    warnings : tuple[HydraulicWarning, ...]
+        Hydraulic limits and unresolved states used to derive status.
+    convergence : tuple[ConvergenceRecord, ...]
+        Available root solves for this calculation.
+
+    Notes
+    -----
+    Check the coefficient selections and adopted roughness alongside the
+    warnings. A pressurised profile uses hydraulic grade for pressure head.
+    Only free-surface points have a physical water-surface elevation.
+    """
 
     barrel: CulvertBarrel
     discharge: float
@@ -183,7 +219,14 @@ class BarrelHydraulicResult:
 
 @dataclass(frozen=True, slots=True)
 class GroupHydraulicResult:
-    """Hydraulic results for identical barrels, including equal-flow applicability."""
+    """Equal-flow group solution and applicability evidence.
+
+    The total and representative barrel discharges are in m³/s. The barrel
+    result uses the shared downstream stage (m). The boundary can therefore
+    record a larger discharge than the individual barrel. A direct split
+    needs no discharge root. Review applicability notices separately from
+    the representative barrel's computational status.
+    """
 
     group: CulvertGroup
     total_discharge: float
@@ -210,7 +253,13 @@ class GroupHydraulicResult:
 
 @dataclass(frozen=True, slots=True)
 class CrossingHydraulicResult:
-    """Hydraulic results across a crossing, including aggregated applicability notices."""
+    """Common water levels (m), requested flow and allocation evidence.
+
+    Group and roadway discharges are in m³/s. A positive discharge residual
+    means their sum exceeds the request. The headwater root is absent for
+    a direct allocation. Status aggregates active group results. Inspect
+    the separate notices for limitations of the equal-flow assumption.
+    """
 
     headwater_elevation: float
     total_discharge: float

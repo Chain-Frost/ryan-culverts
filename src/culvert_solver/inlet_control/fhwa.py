@@ -15,7 +15,33 @@ Q_STAR_SUBMERGED_THRESHOLD: float = 4.0
 
 
 def flow_parameter(discharge: float, area: float, rise: float, ku: float = KU_SI) -> float:
-    """Compute the dimensionless discharge parameter q* = (Ku * Q) / (A * D^0.5)."""
+    """Compute the HDS-5 inlet flow parameter.
+
+    Parameters
+    ----------
+    discharge : float
+        Nonnegative single-barrel flow Q (m³/s).
+    area : float
+        Positive full opening area A (m²).
+    rise : float
+        Positive internal rise D (m).
+    ku : float, optional
+        Source conversion factor, 1.811 for SI inputs.
+
+    Returns
+    -------
+    float
+        Normalised q* = Ku Q / (A √D) for the Appendix A coefficients.
+
+    Raises
+    ------
+    InvalidInputError
+        A value is nonfinite, discharge is negative or a dimension is nonpositive.
+
+    References
+    ----------
+    FHWA HDS-5 (2012), Appendix A, p. A.2.
+    """
     q: float = finite(discharge, "discharge")
     if q < 0:
         msg = "discharge must be nonnegative."
@@ -41,9 +67,37 @@ def unsubmerged_headwater_form_1(
     slope: float,
     coefficients: InletCoefficients,
 ) -> float:
-    """Compute unsubmerged headwater ratio HWi / D using HDS-5 Equation A.1.
+    """Compute the unsubmerged Form 1 headwater ratio.
 
-    HWi / D = Hc / D + K * (q*)^M + Ks * S
+    Parameters
+    ----------
+    q_star : float
+        Nonnegative HDS-5 flow parameter. The solver uses this branch up to 3.5.
+    hc_over_d : float
+        Critical specific energy divided by rise, including velocity head.
+    slope : float
+        Nonnegative barrel gradient S (m/m).
+    coefficients : InletCoefficients
+        Constants for the applicable inlet geometry and equation form.
+
+    Returns
+    -------
+    float
+        Nonnegative headwater depth divided by rise (dimensionless).
+
+    Raises
+    ------
+    InvalidInputError
+        A numeric argument is nonfinite or a nonnegative input is negative.
+
+    Notes
+    -----
+    For the selected branch, `HW/D = Hc/D + K (q*)^M + Ks S`. The caller
+    selects the applicable branch and checks the coefficient family.
+
+    References
+    ----------
+    FHWA HDS-5 (2012), equation A.1, Tables A.1 and A.2.
     """
     qs: float = finite(q_star, "q_star")
     if qs < 0:
@@ -65,9 +119,33 @@ def unsubmerged_headwater_form_2(
     q_star: float,
     coefficients: InletCoefficients,
 ) -> float:
-    """Compute unsubmerged headwater ratio HWi / D using HDS-5 Equation A.2.
+    """Compute the unsubmerged Form 2 headwater ratio.
 
-    HWi / D = K * (q*)^M
+    Parameters
+    ----------
+    q_star : float
+        Nonnegative HDS-5 flow parameter. The solver uses this branch up to 3.5.
+    coefficients : InletCoefficients
+        Constants for the applicable inlet geometry and equation form.
+
+    Returns
+    -------
+    float
+        Nonnegative headwater depth divided by rise (dimensionless).
+
+    Raises
+    ------
+    InvalidInputError
+        A numeric argument is nonfinite or a nonnegative input is negative.
+
+    Notes
+    -----
+    For the selected branch, `HW/D = K (q*)^M`. The caller
+    selects the applicable branch and checks the coefficient family.
+
+    References
+    ----------
+    FHWA HDS-5 (2012), equation A.2, Tables A.1 and A.2.
     """
     qs: float = finite(q_star, "q_star")
     if qs < 0:
@@ -85,9 +163,35 @@ def submerged_headwater(
     slope: float,
     coefficients: InletCoefficients,
 ) -> float:
-    """Compute submerged orifice headwater ratio HWi / D using HDS-5 Equation A.3.
+    """Compute the submerged orifice headwater ratio.
 
-    HWi / D = c * (q*)² + Y + Ks * S
+    Parameters
+    ----------
+    q_star : float
+        Nonnegative HDS-5 flow parameter. The solver uses this branch from 4.0.
+    slope : float
+        Nonnegative barrel gradient S (m/m).
+    coefficients : InletCoefficients
+        Constants for the applicable inlet geometry and equation form.
+
+    Returns
+    -------
+    float
+        Nonnegative headwater depth divided by rise (dimensionless).
+
+    Raises
+    ------
+    InvalidInputError
+        A numeric argument is nonfinite or a nonnegative input is negative.
+
+    Notes
+    -----
+    For the selected branch, `HW/D = c (q*)² + Y + Ks S`. The caller
+    selects the applicable branch and checks the coefficient family.
+
+    References
+    ----------
+    FHWA HDS-5 (2012), equation A.3, Tables A.1 and A.2.
     """
     qs: float = finite(q_star, "q_star")
     if qs < 0:
@@ -111,15 +215,45 @@ def transition_headwater(
     q_star_low: float = Q_STAR_UNSUBMERGED_LIMIT,
     q_star_high: float = Q_STAR_SUBMERGED_THRESHOLD,
 ) -> float:
-    """Join inlet-control branches with a cubic curve tangent at both endpoints.
+    """Join inlet-control branches with a cubic tangent at both endpoints.
 
-    HDS-5 Appendix A, printed page A.1, specifies a curve drawn between and tangent
-    to the unsubmerged and submerged curves, and printed page A.6 says the nomograph
-    transition was drawn by hand. It does not prescribe a digital interpolation
-    algorithm. Cubic Hermite interpolation is the project's deterministic C1
-    implementation of that construction; it is not HY-8's fitted polynomial method.
-    Rejects supplied branches whose cubic bridge has a negative derivative anywhere
-    in the interval; endpoint tangents and published constants are not adjusted.
+    Parameters
+    ----------
+    q_star : float
+        Normalised HDS-5 flow within the closed transition interval.
+    hwi_d_unsub_at_limit : float
+        Depth-to-rise ratio at the lower endpoint.
+    hwi_d_sub_at_threshold : float
+        Depth-to-rise ratio at the upper endpoint.
+    unsubmerged_tangent : float
+        Derivative of the unsubmerged ratio with respect to q* at the lower endpoint.
+    submerged_tangent : float
+        Derivative of the submerged ratio with respect to q* at the upper endpoint.
+    q_star_low : float, optional
+        Lower flow parameter, normally 3.5.
+    q_star_high : float, optional
+        Upper flow parameter, normally 4.0.
+
+    Returns
+    -------
+    float
+        Interpolated headwater depth divided by rise (dimensionless).
+
+    Raises
+    ------
+    InvalidInputError
+        Inputs are nonfinite, bounds are unordered, flow is outside the interval
+        or the cubic derivative is negative anywhere in it.
+
+    Notes
+    -----
+    The original nomograph transition was drawn by hand. The project
+    uses cubic Hermite interpolation to preserve both tangents without
+    adjusting the published constants. HY-8 uses a separate polynomial fit.
+
+    References
+    ----------
+    FHWA HDS-5 (2012), Appendix A, pp. A.1 and A.6.
     """
     qs: float = finite(q_star, "q_star")
     h1: float = finite(hwi_d_unsub_at_limit, "hwi_d_unsub_at_limit")

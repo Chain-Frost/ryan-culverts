@@ -23,11 +23,48 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, slots=True)
 class CulvertBarrel:
-    """A physical culvert barrel defined by authoritative inverts and longitudinal length.
+    """Physical barrel defined by its end elevations and longitudinal length.
 
-    All lengths, inverts, and computed elevations are in SI metres.
-    Slope is derived from the drop (inlet_invert - outlet_invert) and barrel length.
-    Adverse slopes (outlet_invert > inlet_invert) raise InvalidInputError.
+    Parameters
+    ----------
+    geometry : CrossSectionGeometry
+        Internal cross-section with clear dimensions in metres.
+    length : float
+        Positive longitudinal length (m).
+    inlet_invert : float
+        Upstream bed elevation (m) on the project datum.
+    outlet_invert : float
+        Downstream bed elevation (m) on the same datum, at or below the inlet.
+    roughness : float
+        Positive Manning n (s/m^(1/3)) for the barrel.
+    material : CulvertMaterial, optional
+        Material used with geometry to select eligible defaults.
+    inlet_coefficients : InletCoefficients, optional
+        Empirical inlet constants matching the physical entrance.
+    entrance_loss_coefficient : EntranceLossCoefficient | float, optional
+        Nonnegative entrance loss factor Ke (dimensionless).
+    label : str, optional
+        Asset label for reporting.
+    roughness_selection_basis : RoughnessSelectionBasis, optional
+        How the supplied Manning value was chosen.
+    roughness_source : SourceReference, optional
+        Evidence for the adopted roughness.
+    parameter_set_id : str, optional
+        Nonempty reference to the inventory parameter set.
+    roughness_selection : ManningRoughnessSelection, optional
+        Selection record consistent with the supplied n. Its basis, source
+        and notices accompany the barrel.
+
+    Raises
+    ------
+    InvalidInputError
+        The barrel has an adverse slope, nonphysical dimensions or roughness,
+        or inconsistent selection evidence.
+
+    Notes
+    -----
+    Bed slope (m/m) is the inlet minus outlet elevation divided by length.
+    Zero slope is supported. Use one vertical datum for both ends and stages.
     """
 
     geometry: CrossSectionGeometry

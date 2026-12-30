@@ -10,10 +10,23 @@ from .barrel import CulvertBarrel
 class CulvertGroup:
     """Hydraulically identical parallel barrels represented with equal barrel flow.
 
-    For ``quantity > 1``, solvers divide total group discharge equally between barrels.
+    Parameters
+    ----------
+    barrel : CulvertBarrel
+        Representative geometry, inverts, roughness and entrance treatment.
+    quantity : int, optional
+        Positive count of hydraulically identical parallel barrels.
+
+    Notes
+    -----
+    For `quantity > 1`, solvers divide total group discharge equally between barrels.
     This representative-barrel model is intended for total-flow calculations under
-    sufficiently uniform approach conditions; it does not establish exact barrel-specific
+    sufficiently uniform approach conditions. It does not establish exact barrel-specific
     discharge or velocity under nonuniform approach flow or depressed-barrel conditions.
+
+    References
+    ----------
+    NCHRP Report 734 (2012), chapter 5, p. 49.
     """
 
     barrel: CulvertBarrel

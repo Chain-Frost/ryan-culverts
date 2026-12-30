@@ -55,11 +55,33 @@ def calculate_downstream_full_flow_length(
     discharge: float,
     tailwater: TailwaterCondition | float,
 ) -> float:
-    """Return barrel length whose full-flow HGL is at or above the crown.
+    """Locate the full-flow reach extending upstream from the outlet.
 
-    The downstream HGL starts at tailwater and rises upstream by the full-section
-    Manning friction slope. A linear intersection with the sloping crown identifies
-    whether the entire barrel or only a downstream segment can remain pressurised.
+    Parameters
+    ----------
+    barrel : CulvertBarrel
+        Prismatic barrel with inlet and outlet inverts on the common datum (m).
+    discharge : float
+        Positive flow through one barrel (m³/s).
+    tailwater : TailwaterCondition | float
+        Fixed downstream water-surface elevation (m) on the barrel datum.
+
+    Returns
+    -------
+    float
+        Length (m) from zero for an exposed outlet to the entire barrel length
+        when the full-flow hydraulic grade stays at or above the crown.
+
+    Raises
+    ------
+    InvalidInputError
+        Flow is nonpositive or a numeric input is nonfinite.
+
+    Notes
+    -----
+    Starting at the tailwater stage, the hydraulic grade rises upstream
+    at the full-section Manning friction slope. Its intersection with the
+    linear crown identifies the transition for this prismatic barrel.
     """
     q = finite(discharge, "discharge")
     if q <= 0.0:
@@ -90,38 +112,50 @@ def calculate_full_flow_outlet_headwater(
     exit_loss_coefficient: float | None = None,
     g: float = GRAVITATIONAL_ACCELERATION,
 ) -> FullFlowOutletResult:
-    """Calculate headwater elevation and losses for a culvert under full-flow outlet control.
-
-    Uses FHWA HDS-5 Section 3.1.4 energy balance:
-        H = he + hf + ho
-        HW_elevation = HGL_outlet + H
-        HW_depth = HW_elevation - inlet_invert
-
-    where HGL_outlet is the hydraulic grade line elevation at the outlet invert:
-        HGL_outlet = outlet_invert + h_o_eff
-        h_o_eff = max(TW_depth, (dc + D) / 2)
+    """Calculate the full-flow outlet-control candidate.
 
     Parameters
     ----------
     barrel : CulvertBarrel
-        Culvert barrel domain model with geometry, inverts, length, and roughness.
+        Prismatic barrel with inlet and outlet inverts on the common datum (m).
     discharge : float
-        Volumetric flow rate Q through the barrel (m³/s), must be strictly positive.
+        Positive flow through one barrel (m³/s).
     tailwater : TailwaterCondition | float
-        Downstream boundary condition as a TailwaterCondition object or absolute elevation (m).
+        Fixed downstream water-surface elevation (m) on the barrel datum.
     entrance_loss_coefficient : float | EntranceLossCoefficient
-        Entrance loss coefficient Ke.
-    exit_loss_coefficient : float | None, optional
-        Explicit exit loss coefficient Ko. If omitted, the sourced HDS-5 value of
-        1.0 for discharge into a reservoir or pool is adopted.
-    g : float, default=GRAVITATIONAL_ACCELERATION
-        Gravitational acceleration (m/s²).
+        Nonnegative Ke (dimensionless) for the actual entrance treatment.
+    exit_loss_coefficient : float, optional
+        Nonnegative Ko (dimensionless). The default of 1 assumes discharge
+        into a reservoir or pool with negligible receiving velocity.
+    g : float, optional
+        Positive gravitational acceleration (m/s²).
 
-    Returns:
+    Returns
     -------
     FullFlowOutletResult
-        Comprehensive hydraulic result including headwater depth, headwater elevation,
-        effective tailwater depth, component head losses, and velocity.
+        Headwater elevation and inlet-relative depth (m), actual and effective
+        tailwater depths (m), full-section velocity (m/s) and component losses (m).
+
+    Raises
+    ------
+    InvalidInputError
+        Flow or gravity is nonpositive, a loss factor is invalid or the entrance
+        coefficient is incompatible with the barrel.
+    ConvergenceError
+        A required critical-depth solve fails.
+
+    Notes
+    -----
+    The effective depth is `max(TW, (dc + D) / 2)`, where TW is the
+    nonnegative depth above the outlet invert, dc is critical depth and D
+    is barrel rise (m). Add this depth to the outlet invert, then add
+    entrance, Manning friction and exit losses to obtain headwater elevation.
+    This approximation cannot establish full flow. Low headwater requires
+    a backwater calculation and a check of the governing regime.
+
+    References
+    ----------
+    FHWA HDS-5 (2012), section 3.1.4, equations 3.1-3.7 and Table C.2.
     """
     q: float = finite(discharge, "discharge")
     if q <= 0:

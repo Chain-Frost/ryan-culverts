@@ -47,7 +47,15 @@ class TailwaterInterpolation(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class TailwaterRatingPoint:
-    """One user-supplied discharge and absolute water-surface elevation pair."""
+    """One observation on a downstream stage-discharge curve.
+
+    Parameters
+    ----------
+    discharge : float
+        Nonnegative receiving flow (m³/s).
+    elevation : float
+        Absolute water-surface elevation (m) on the crossing datum.
+    """
 
     discharge: float
     elevation: float
@@ -61,10 +69,21 @@ class TailwaterRatingPoint:
 
 @dataclass(frozen=True, slots=True)
 class TailwaterResolution:
-    """Resolved absolute tailwater elevation and calculation provenance.
+    """Downstream stage, receiving flow and boundary evidence.
 
-    ``depth`` is relative to ``channel_invert_elevation`` for a Manning
-    boundary; it is not culvert-outlet-relative tailwater depth.
+    Attributes
+    ----------
+    elevation : float
+        Absolute water-surface elevation (m) on the project datum.
+    discharge : float
+        Flow used for the boundary (m³/s), which may include multiple barrels and overflow.
+    depth : float | None
+        Manning normal depth above the channel invert (m). Fixed and tabulated
+        boundaries leave this unset. Compute outlet depth separately for each barrel.
+    interpolation : TailwaterInterpolation | None
+        Exact or linearly interpolated stage for a rating curve.
+    normal_depth_result : ChannelNormalDepthResult | None
+        Channel calculation retained for a Manning boundary.
     """
 
     elevation: float
@@ -166,13 +185,32 @@ class TailwaterBoundary(Protocol):
         *,
         g: float = GRAVITATIONAL_ACCELERATION,
     ) -> TailwaterResolution:
-        """Resolve absolute tailwater elevation for the receiving discharge."""
+        """Resolve stage while preserving the receiving discharge.
+
+        Parameters
+        ----------
+        discharge : float
+            Nonnegative receiving flow (m³/s) at the requested scale.
+        g : float, optional
+            Positive gravitational acceleration (m/s²).
+
+        Returns
+        -------
+        TailwaterResolution
+            Absolute water-surface elevation (m), unchanged discharge and method evidence.
+        """
         ...
 
 
 @dataclass(frozen=True, slots=True)
 class TailwaterCondition:
-    """Downstream tailwater specified as an absolute water-surface elevation."""
+    """Fixed downstream stage.
+
+    Parameters
+    ----------
+    elevation : float
+        Absolute water-surface elevation (m) on the same datum as the barrel inverts.
+    """
 
     elevation: float
 
@@ -180,7 +218,18 @@ class TailwaterCondition:
         object.__setattr__(self, "elevation", finite(self.elevation, "elevation"))
 
     def depth_at_invert(self, outlet_invert: float) -> float:
-        """Return nonnegative tailwater depth at a barrel outlet invert."""
+        """Return the wetted depth above a specified outlet.
+
+        Parameters
+        ----------
+        outlet_invert : float
+            Outlet bed elevation (m) on the water-surface datum.
+
+        Returns
+        -------
+        float
+            Depth (m), zero when the outlet invert is at or above the water surface.
+        """
         return max(0.0, self.elevation - finite(outlet_invert, "outlet_invert"))
 
     def resolve(
@@ -201,11 +250,21 @@ class TailwaterCondition:
 
 @dataclass(frozen=True, slots=True)
 class TailwaterRatingCurve:
-    """User-supplied monotonic discharge/elevation tailwater boundary.
+    """Monotonic receiving-channel stage as a function of flow.
 
-    The curve uses exact elevations at supplied points and linear interpolation
-    between them. Discharges outside its closed range are rejected; the boundary
-    never clamps or extrapolates.
+    Parameters
+    ----------
+    points : tuple[TailwaterRatingPoint, ...]
+        At least two points with strictly increasing discharge (m³/s) and
+        nondecreasing water-surface elevation (m).
+    rating_curve_source : SourceReference
+        Provenance of the supplied stages and discharges.
+
+    Notes
+    -----
+    The boundary returns exact tabulated stages and interpolates linearly
+    between points. Its closed discharge interval also bounds inverse solves.
+    A request outside the interval fails without clamping or extrapolation.
     """
 
     points: tuple[TailwaterRatingPoint, ...]
@@ -290,10 +349,35 @@ class TailwaterRatingCurve:
 class ManningChannelTailwater:
     """Normal-depth tailwater for a prismatic downstream channel.
 
-    ``friction_slope`` is the Manning energy slope. Representative bed slope is
-    an approximation valid only under the documented uniform-flow assumption.
-    ``method_source`` documents that method; the other source fields document
-    the independently selected project parameters.
+    Parameters
+    ----------
+    section : OpenChannelSection
+        Receiving channel geometry in SI units.
+    channel_invert_elevation : float
+        Channel bed elevation (m) on the barrel datum, which may differ from the outlet invert.
+    roughness : float
+        Positive Manning n (s/m^(1/3)).
+    friction_slope : float
+        Positive energy slope (m/m). Bed slope approximates it under uniform flow.
+    method_source : SourceReference, optional
+        Basis for adopting normal depth as the downstream boundary.
+    roughness_source : SourceReference, optional
+        Evidence for the adopted channel roughness.
+    slope_source : SourceReference, optional
+        Evidence for the energy slope.
+    geometry_source : SourceReference, optional
+        Provenance of the section dimensions.
+    channel_invert_source : SourceReference, optional
+        Survey or project basis for the channel bed elevation.
+
+    Notes
+    -----
+    The stage is the channel bed elevation plus normal depth. Impoundments,
+    tides or constrictions can require a separate backwater model.
+
+    References
+    ----------
+    FHWA HDS-5 (2012), section 1.4.4, p. 1.19.
     """
 
     section: OpenChannelSection
@@ -377,7 +461,48 @@ def resolve_tailwater(
     *,
     g: float = GRAVITATIONAL_ACCELERATION,
 ) -> TailwaterResolution:
-    """Resolve a numeric, fixed, or flow-dependent ``TailwaterInput`` boundary."""
+    """Resolve a downstream boundary at the receiving discharge.
+
+    Parameters
+    ----------
+    tailwater : TailwaterInput
+        Absolute water-surface elevation (m) or a boundary on the same datum as the inverts.
+    discharge : float
+        Nonnegative flow (m³/s). Use barrel flow for one barrel, total group flow
+        for a group or total crossing flow including roadway overflow.
+    g : float, optional
+        Positive gravitational acceleration (m/s²).
+
+    Returns
+    -------
+    TailwaterResolution
+        Absolute stage (m), requested discharge (m³/s), method and available source evidence.
+
+    Raises
+    ------
+    InvalidInputError
+        The inputs are invalid, a rating curve would require extrapolation or a
+        boundary returns a different discharge.
+    ConvergenceError
+        The receiving channel normal-depth solve fails.
+
+    Notes
+    -----
+    Only a Manning boundary supplies channel depth. At each outlet use
+    `max(0, stage - outlet_invert)` for the local tailwater depth in metres.
+
+    Examples
+    --------
+    A stage of 50.75 m covers an outlet at 50.00 m by 0.75 m.
+
+    >>> from culvert_solver import TailwaterCondition, resolve_tailwater
+    >>> boundary = TailwaterCondition(elevation=50.75)
+    >>> stage = resolve_tailwater(boundary, discharge=2.0)
+    >>> stage.elevation, boundary.depth_at_invert(outlet_invert=50.0)
+    (50.75, 0.75)
+    >>> boundary.depth_at_invert(outlet_invert=51.0)
+    0.0
+    """
     q: float = _nonnegative_discharge(discharge)
     accel: float = _positive_gravity(g)
     if isinstance(tailwater, (float, int)) and not isinstance(tailwater, bool):

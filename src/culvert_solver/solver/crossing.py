@@ -56,15 +56,47 @@ def solve_barrel_discharge_for_headwater(
     configuration: SolverConfiguration | None = None,
     g: float = GRAVITATIONAL_ACCELERATION,
 ) -> float:
-    """Solve for single-barrel discharge Q > 0 given a target upstream headwater elevation.
+    """Solve barrel capacity at a specified upstream elevation.
 
-    The optional coefficient arguments and configuration follow the same precedence
-    contract as :func:`solve_barrel_hydraulics`. A ``TailwaterInput`` boundary is
-    re-resolved at every candidate barrel discharge.
+    Parameters
+    ----------
+    barrel : CulvertBarrel
+        Prismatic barrel with inlet and outlet inverts on the common datum (m).
+    headwater_elevation : float
+        Target upstream water-surface elevation (m) on the common datum.
+    tailwater : TailwaterInput
+        Absolute downstream stage (m) or a boundary evaluated at each trial barrel discharge.
+    inlet_coefficients : InletCoefficients, optional
+        Inlet constants for this geometry and treatment, overriding the barrel selection.
+    entrance_loss_coefficient : float | EntranceLossCoefficient, optional
+        Nonnegative entrance loss factor Ke (dimensionless) for outlet control.
+    entrance_loss_source : SourceReference, optional
+        Provenance for a numeric entrance loss override only.
+    configuration : SolverConfiguration, optional
+        Project defaults used after explicit and barrel-specific selections.
+    g : float, optional
+        Positive gravitational acceleration (m/s²).
 
-    Returns 0.0 if headwater elevation is at or below the barrel inlet invert.
-    Raises ``ConvergenceError`` for unresolved headwater residuals or a detected
-    ambiguous hydraulic-control transition.
+    Returns
+    -------
+    float
+        Flow through one barrel (m³/s), zero for an inactive barrel.
+
+    Raises
+    ------
+    InvalidInputError
+        The inputs are invalid or a root cannot be bracketed within the
+        supported boundary range.
+    ConvergenceError
+        The headwater residual fails its tolerance or the solver detects
+        an ambiguous control transition.
+
+    Notes
+    -----
+    Depths up to 1e-6 m above the inlet give zero flow, as does a fixed
+    tailwater at or above the target stage.
+    A tabulated boundary limits the search to its discharge range.
+    The coupled solve re-evaluates stage at each trial barrel discharge.
     """
     discharge, _ = _solve_barrel_discharge_for_headwater(
         barrel,
@@ -90,7 +122,47 @@ def solve_barrel_discharge_for_headwater_ratio(
     configuration: SolverConfiguration | None = None,
     g: float = GRAVITATIONAL_ACCELERATION,
 ) -> float:
-    """Solve barrel discharge for ``HW/D`` using the common ``TailwaterInput`` contract."""
+    """Solve single-barrel capacity for a specified headwater depth ratio.
+
+    Parameters
+    ----------
+    barrel : CulvertBarrel
+        Prismatic barrel with inlet and outlet inverts on the common datum (m).
+    headwater_ratio : float
+        Nonnegative ratio of upstream depth above the inlet to barrel rise.
+    tailwater : TailwaterInput
+        Absolute downstream stage (m) or a boundary evaluated at each trial barrel discharge.
+    inlet_coefficients : InletCoefficients, optional
+        Inlet constants for this geometry and treatment, overriding the barrel selection.
+    entrance_loss_coefficient : float | EntranceLossCoefficient, optional
+        Nonnegative entrance loss factor Ke (dimensionless) for outlet control.
+    entrance_loss_source : SourceReference, optional
+        Provenance for a numeric entrance loss override only.
+    configuration : SolverConfiguration, optional
+        Project defaults used after explicit and barrel-specific selections.
+    g : float, optional
+        Positive gravitational acceleration (m/s²).
+
+    Returns
+    -------
+    float
+        Flow through one barrel (m³/s), zero for an inactive barrel.
+
+    Raises
+    ------
+    InvalidInputError
+        The inputs are invalid or a root cannot be bracketed within the
+        supported boundary range.
+    ConvergenceError
+        The headwater residual fails its tolerance or the solver detects
+        an ambiguous control transition.
+
+    Notes
+    -----
+    The target stage equals inlet invert plus the ratio times barrel rise.
+    The ratio is dimensionless. Each trial flow resolves its own tailwater.
+    A tabulated boundary limits the search to its discharge range.
+    """
     ratio: float = finite(headwater_ratio, "headwater_ratio")
     if ratio < 0.0:
         msg = "headwater_ratio must be nonnegative."
@@ -115,7 +187,41 @@ def solve_group_discharge_for_headwater(
     configuration: SolverConfiguration | None = None,
     g: float = GRAVITATIONAL_ACCELERATION,
 ) -> float:
-    """Return group discharge at a given HW using total flow for ``TailwaterInput`` resolution."""
+    """Solve group capacity at a specified upstream elevation.
+
+    Parameters
+    ----------
+    group : CulvertGroup
+        Identical parallel barrels sharing water levels.
+    headwater_elevation : float
+        Target upstream water-surface elevation (m) on the common datum.
+    tailwater : TailwaterInput
+        Absolute downstream stage (m) or a boundary evaluated at each trial total group discharge.
+    configuration : SolverConfiguration, optional
+        Project defaults used after explicit and barrel-specific selections.
+    g : float, optional
+        Positive gravitational acceleration (m/s²).
+
+    Returns
+    -------
+    float
+        Total group flow (m³/s), zero for an inactive group.
+
+    Raises
+    ------
+    InvalidInputError
+        The inputs are invalid or a root cannot be bracketed within the
+        supported boundary range.
+    ConvergenceError
+        The headwater residual fails its tolerance or the solver detects
+        an ambiguous control transition.
+
+    Notes
+    -----
+    At fixed tailwater the group conveys N times the representative barrel
+    flow. For a varying boundary evaluate the stage at each trial group flow.
+    A tabulated boundary limits the search to its discharge range.
+    """
     if not isinstance(group, CulvertGroup):  # pyright: ignore[reportUnnecessaryIsInstance]
         msg = "group must be an instance of CulvertGroup."
         raise InvalidInputError(msg)
@@ -158,7 +264,41 @@ def solve_crossing_discharge_for_headwater(
     configuration: SolverConfiguration | None = None,
     g: float = GRAVITATIONAL_ACCELERATION,
 ) -> float:
-    """Return total crossing discharge while coupling flow to ``TailwaterInput`` stage."""
+    """Solve crossing capacity at a specified upstream elevation.
+
+    Parameters
+    ----------
+    crossing : CulvertCrossing
+        One or more groups with common stages and an optional roadway.
+    headwater_elevation : float
+        Target upstream water-surface elevation (m) on the common datum.
+    tailwater : TailwaterInput
+        Absolute downstream stage (m) or a boundary evaluated at each trial total crossing discharge.
+    configuration : SolverConfiguration, optional
+        Project defaults used after explicit and barrel-specific selections.
+    g : float, optional
+        Positive gravitational acceleration (m/s²).
+
+    Returns
+    -------
+    float
+        Total flow through all groups and any roadway (m³/s), zero for an inactive crossing.
+
+    Raises
+    ------
+    InvalidInputError
+        The inputs are invalid or a root cannot be bracketed within the
+        supported boundary range.
+    ConvergenceError
+        The headwater residual fails its tolerance or the solver detects
+        an ambiguous control transition.
+
+    Notes
+    -----
+    Fixed-stage solutions sum the group and roadway contributions. A varying
+    boundary requires a crossing solve at each trial total discharge.
+    A tabulated boundary limits the search to its discharge range.
+    """
     if not isinstance(crossing, CulvertCrossing):  # pyright: ignore[reportUnnecessaryIsInstance]
         msg = "crossing must be an instance of CulvertCrossing."
         raise InvalidInputError(msg)
@@ -462,40 +602,42 @@ def solve_crossing_hydraulics(  # noqa: C901
     configuration: SolverConfiguration | None = None,
     g: float = GRAVITATIONAL_ACCELERATION,
 ) -> CrossingHydraulicResult:
-    """Solve hydraulics for a multi-group culvert crossing sharing upstream headwater.
-
-    Finds the common upstream headwater elevation HW_elev such that the sum of discharges
-    across all culvert groups and the roadway equals total_discharge:
-        sum_i N_i * Q_i(HW_elev, TW_elev) + Q_roadway = total_discharge
-
-    Identical active barrels without roadway flow use one direct equal-flow calculation,
-    irrespective of grouping. No crossing or allocation root records are created
-    for this case. Higher inlets must remain above both water levels.
-    Other crossings solve headwater relative to the lower bound
-    and report converged roots and brackets in the original elevation datum.
-
-    Raises:
-    ------
-    ConvergenceError
-        The common headwater or final flow balance could not be resolved.
+    """Balance culvert and roadway flow at a common upstream elevation.
 
     Parameters
     ----------
     crossing : CulvertCrossing
-        Crossing domain model containing one or more culvert groups.
+        One or more groups with common stages and an optional roadway.
     total_discharge : float
-        Total crossing discharge Q_crossing (m³/s), strictly positive.
+        Positive requested flow (m³/s), including any roadway overflow.
     tailwater : TailwaterInput
-        Absolute tailwater elevation (m) or a boundary resolved at total crossing discharge.
-    configuration : SolverConfiguration | None, optional
-        Injectable defaults applied consistently to every group calculation.
-    g : float, default=GRAVITATIONAL_ACCELERATION
-        Gravitational acceleration (m/s²).
+        Absolute downstream stage (m) or a boundary evaluated at total crossing discharge.
+    configuration : SolverConfiguration, optional
+        Project defaults used after explicit and barrel-specific selections.
+    g : float, optional
+        Positive gravitational acceleration (m/s²).
 
-    Returns:
+    Returns
     -------
     CrossingHydraulicResult
-        Hydraulic solution for the entire crossing and each constituent culvert group.
+        Common stages (m), group allocations and roadway flow (m³/s), signed
+        flow residual, applicability notices and available root diagnostics.
+
+    Raises
+    ------
+    InvalidInputError
+        Inputs are invalid or the boundary or roadway lies outside its supported range.
+    ConvergenceError
+        The common stage, a group allocation or the final flow balance cannot be resolved.
+
+    Notes
+    -----
+    The sum of group and roadway discharges must match the request. A
+    positive residual denotes excess capacity. Identical active barrels
+    can use a direct equal split when the road is dry and higher inlets are
+    above both stages. That path has no allocation or common-stage roots.
+    The iterative path solves relative to a local lower bound and reports
+    the stage and bracket on the original datum.
     """
     if not isinstance(crossing, CulvertCrossing):  # pyright: ignore[reportUnnecessaryIsInstance]
         msg = "crossing must be an instance of CulvertCrossing."

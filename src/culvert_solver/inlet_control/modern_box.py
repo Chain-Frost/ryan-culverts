@@ -53,7 +53,30 @@ class BoxCrownTreatment(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class ModernBoxInlet:
-    """Physical identity needed to select a corrected Figure 93 inlet relationship."""
+    """Physical configuration for the corrected FHWA box inlet relationships.
+
+    Parameters
+    ----------
+    geometry : RectangularGeometry | FilletedRectangularGeometry
+        Single opening geometry (m), including any corner fillets.
+    wingwall_treatment : BoxWingwallTreatment
+        Actual wingwall arrangement.
+    crown_treatment : BoxCrownTreatment
+        Top edge detail at the inlet.
+    barrel_count : int, optional
+        Positive number of identical openings contributing to total net area.
+    headwall_skew_degrees : float, optional
+        Headwall skew in degrees from zero to 45 inclusive.
+
+    Notes
+    -----
+    Only combinations represented by a supported Figure 93 row can be
+    resolved. A valid skew angle alone does not establish applicability.
+
+    References
+    ----------
+    FHWA-HRT-06-138 (corrected 2007), Figure 93 and Tables 11 and 12.
+    """
 
     geometry: RectangularGeometry | FilletedRectangularGeometry
     wingwall_treatment: BoxWingwallTreatment
@@ -323,10 +346,26 @@ def _is_dimension(value: float, expected: float) -> bool:
 
 
 def resolve_modern_box_inlet_coefficients(inlet: ModernBoxInlet) -> ModernBoxInletCoefficients:
-    """Resolve the unique corrected coefficient row for a supported physical inlet.
+    """Select the corrected row for a modern box inlet.
 
-    Unsupported or ambiguous combinations fail closed instead of falling back to a
-    visually similar inlet.
+    Parameters
+    ----------
+    inlet : ModernBoxInlet
+        Box geometry and barrel count with the actual wingwalls, crown, fillets and skew.
+
+    Returns
+    -------
+    ModernBoxInletCoefficients
+        Form 2 and entrance loss coefficients and the corresponding polynomial fit.
+
+    Raises
+    ------
+    InvalidInputError
+        No unique supported row matches the physical arrangement.
+
+    References
+    ----------
+    FHWA-HRT-06-138 (corrected 2007), Figure 93 and Tables 11-12, pp. 85-86.
     """
     if not isinstance(inlet, ModernBoxInlet):  # pyright: ignore[reportUnnecessaryIsInstance]
         msg = "inlet must be a ModernBoxInlet."
@@ -397,7 +436,38 @@ def calculate_modern_box_inlet_headwater(
     *,
     g: float = GRAVITATIONAL_ACCELERATION,
 ) -> ModernBoxInletResult:
-    """Evaluate the corrected Table 12 polynomial within its documented useful range."""
+    """Evaluate the corrected Table 12 polynomial for a modern box inlet.
+
+    Parameters
+    ----------
+    inlet : ModernBoxInlet
+        Box geometry and barrel count with the actual wingwalls, crown, fillets and skew.
+    discharge : float
+        Positive total discharge through all represented openings (m³/s).
+    g : float, optional
+        Positive gravitational acceleration (m/s²).
+
+    Returns
+    -------
+    ModernBoxInletResult
+        Depth above the inlet invert (m), depth ratio, flow parameter and selected row.
+
+    Raises
+    ------
+    InvalidInputError
+        The arrangement is unsupported, flow or gravity is nonpositive or the
+        computed ratio falls outside the open interval 0.4 < HW/D < 2.3.
+
+    Notes
+    -----
+    Use Q / (A √(g D)) with total net opening area A (m²) after fillets
+    and barrel rise D (m). This fit uses a different normalisation from
+    HDS-5 Appendix A.
+
+    References
+    ----------
+    FHWA-HRT-06-138 (corrected 2007), Figure 93 and Tables 11-12, pp. 85-86.
+    """
     q: float = finite(discharge, "discharge")
     if q <= 0.0:
         msg = "discharge must be strictly positive for the Table 12 fit."
