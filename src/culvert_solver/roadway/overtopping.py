@@ -326,8 +326,30 @@ def calculate_roadway_overtopping(
 ) -> RoadwayOvertoppingResult:
     """Calculate roadway flow from HDS-5 Equation 3.9 with bounded extensions.
 
-    Constant-elevation ``RoadwayWeir`` inputs preserve the original direct
-    broad-crested-weir calculation. ``RoadwayProfileWeir`` inputs integrate the
+    Parameters
+    ----------
+    roadway : RoadwayOvertoppingInput
+        Constant crest or piecewise-linear profile with a sourced weir coefficient.
+    headwater_elevation : float
+        Upstream water-surface elevation (m) on the crest datum.
+    tailwater_elevation : float
+        Downstream water-surface elevation (m) on the same datum.
+
+    Returns
+    -------
+    RoadwayOvertoppingResult
+        Total roadway discharge (m³/s) with segment and submergence evidence.
+
+    Raises
+    ------
+    InvalidInputError
+        The roadway or stages are invalid, flow reverses or submergence lies
+        outside the supported surface or head-ratio range.
+
+    Notes
+    -----
+    Constant-elevation `RoadwayWeir` inputs preserve the original direct
+    broad-crested-weir calculation. `RoadwayProfileWeir` inputs integrate the
     same equation over a piecewise-linear station/elevation profile using the
     four-point Gaussian procedure documented for FHWA HY8.
 
@@ -337,6 +359,10 @@ def calculate_roadway_overtopping(
     stage fail closed because the digitised equal-stage ordinate would imply
     non-zero flow in this static capacity solver. Exactly equal upstream and
     downstream water levels return zero roadway flow.
+
+    References
+    ----------
+    FHWA HDS-5 (2012), section 3.1.5, equation 3.9.
     """
     if not isinstance(  # pyright: ignore[reportUnnecessaryIsInstance]
         roadway,

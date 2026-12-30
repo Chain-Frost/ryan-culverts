@@ -123,14 +123,23 @@ def resolve_inlet_coefficients(
     barrel : CulvertBarrel
         Culvert barrel domain model.
     override : InletCoefficients | None, optional
-        Explicit user-supplied coefficient set. Always wins when provided.
+        Explicit user-supplied coefficient set. Subject to shape and material checks.
     configuration : SolverConfiguration | None, optional
         Project configuration supplying defaults. Uses library defaults if None.
 
-    Returns:
+    Returns
     -------
     InletCoefficientSelection
         Resolved coefficients with selection basis and source provenance.
+
+    Raises
+    ------
+    InvalidInputError
+        The requested treatment is incompatible or no applicable default exists.
+
+    References
+    ----------
+    FHWA HDS-5 (2012), Tables A.1 and A.2 for conventional and elliptical inlets.
     """
     config = configuration if configuration is not None else DEFAULT_SOLVER_CONFIGURATION
 
@@ -207,16 +216,26 @@ def resolve_entrance_loss_coefficient(
     barrel : CulvertBarrel
         Culvert barrel domain model.
     override : float | EntranceLossCoefficient | None, optional
-        Explicit user-supplied Ke value or typed coefficient. Always wins.
+        Explicit user-supplied Ke value or typed coefficient. Ke is dimensionless and nonnegative.
     override_source : SourceReference | None, optional
         Source provenance for a numeric override. Only valid with a numeric override.
     configuration : SolverConfiguration | None, optional
         Project configuration supplying defaults. Uses library defaults if None.
 
-    Returns:
+    Returns
     -------
     EntranceLossSelection
         Resolved Ke with selection basis and source provenance.
+
+    Raises
+    ------
+    InvalidInputError
+        The factor or its source is invalid, the treatment is incompatible or
+        no applicable default exists.
+
+    References
+    ----------
+    FHWA HDS-5 (2012), Table C.2 for entrance losses.
     """
     config: SolverConfiguration = configuration if configuration is not None else DEFAULT_SOLVER_CONFIGURATION
     # 1. Explicit user override

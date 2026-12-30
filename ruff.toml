@@ -79,7 +79,7 @@ ignore = [
 max-complexity = 15
 
 [lint.pydocstyle]
-convention = "google"
+convention = "numpy"
 
 [lint.per-file-ignores]
 "benchmarks/**/*.py" = [

@@ -10,10 +10,24 @@ from .roadway import RoadwayOvertoppingInput, RoadwayProfileWeir, RoadwayWeir
 
 @dataclass(frozen=True, slots=True)
 class CulvertCrossing:
-    """A multi-barrel or multi-group culvert crossing sharing upstream headwater.
+    """Culvert groups and optional roadway sharing upstream and downstream stages.
 
-    A crossing consists of one or more culvert groups, each with its own size,
-    shape, material, inverts, and quantity of parallel barrels.
+    Parameters
+    ----------
+    groups : Sequence[CulvertGroup]
+        At least one group. Groups may differ in dimensions, materials and inverts.
+    roadway : RoadwayOvertoppingInput, optional
+        Constant or profiled crest on the same vertical datum as the inverts.
+
+    Raises
+    ------
+    InvalidInputError
+        The group sequence is empty or the roadway type is unsupported.
+
+    Notes
+    -----
+    The lowest inlet or roadway crest defines the headwater depth reference.
+    The lowest outlet defines the crossing tailwater depth reference.
     """
 
     groups: tuple[CulvertGroup, ...]

@@ -132,36 +132,53 @@ def determine_governing_regime(
     configuration: SolverConfiguration | None = None,
     g: float = GRAVITATIONAL_ACCELERATION,
 ) -> BarrelHydraulicResult:
-    """Determine the governing hydraulic control regime and calculate headwater elevation.
-
-    Compares physically admissible inlet- and outlet-control candidates. Supported
-    profile paths include S1/S2, hydraulic jumps, and selected mixed free/full states;
-    unresolved states retain structured warnings.
+    """Compare admissible inlet and outlet controls at a fixed downstream stage.
 
     Parameters
     ----------
     barrel : CulvertBarrel
-        Culvert barrel domain model.
+        Prismatic barrel with inlet and outlet inverts on the common datum (m).
     discharge : float
-        Discharge Q (m³/s), strictly positive.
+        Positive flow through one barrel (m³/s).
     tailwater : TailwaterCondition | float
-        Tailwater boundary condition or absolute elevation (m).
-    inlet_coefficients : InletCoefficients | None, optional
-        Empirical inlet control regression coefficients.
-    entrance_loss_coefficient : float | EntranceLossCoefficient | None, optional
-        Inlet entrance loss coefficient Ke for outlet control.
-    entrance_loss_source : SourceReference | None, optional
-        Provenance for a numeric entrance-loss override.
-    configuration : SolverConfiguration | None, optional
-        Injectable project defaults used only when explicit and barrel values are absent.
-    g : float, default=GRAVITATIONAL_ACCELERATION
-        Gravitational acceleration (m/s²).
+        Fixed downstream water-surface elevation (m) on the barrel datum.
+    inlet_coefficients : InletCoefficients, optional
+        Inlet constants for this geometry and treatment, overriding the barrel selection.
+    entrance_loss_coefficient : float | EntranceLossCoefficient, optional
+        Nonnegative entrance loss factor Ke (dimensionless) for outlet control.
+    entrance_loss_source : SourceReference, optional
+        Provenance for a numeric entrance loss override only.
+    configuration : SolverConfiguration, optional
+        Project defaults used after explicit and barrel-specific selections.
+    g : float, optional
+        Positive gravitational acceleration (m/s²).
 
-    Returns:
+    Returns
     -------
     BarrelHydraulicResult
-        Complete hydraulic result for the barrel including governing regime,
-        headwater elevation, depths, and outlet velocity.
+        Governing elevation (m), control, regime, outlet velocity (m/s),
+        candidate heads, convergence records and warnings.
+
+    Raises
+    ------
+    InvalidInputError
+        Flow or gravity is nonpositive, the boundary is invalid or the selected
+        coefficients are unavailable or inapplicable.
+    ConvergenceError
+        A required hydraulic root cannot be resolved.
+
+    Notes
+    -----
+    The higher admissible headwater governs, with ties assigned to inlet
+    control. A submerged outlet can leave a free upstream reach. The solver
+    checks the pressurised length and supports selected mixed paths, S1/S2
+    profiles and hydraulic jumps. Inspect warnings for unresolved transitions.
+    Use `solve_barrel_hydraulics` to resolve a flow-dependent boundary and
+    assemble the longitudinal profile.
+
+    References
+    ----------
+    FHWA HDS-5 (2012), sections 3.1.4 and 3.5.
     """
     q: float = finite(discharge, "discharge")
     if q <= 0:

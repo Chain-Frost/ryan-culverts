@@ -10,6 +10,28 @@ Inverse discharge-for-headwater helpers accept the same contract and solve the c
 tailwater rating curve also bounds the admissible inverse-flow search; the solver never
 clamps or extrapolates that boundary.
 
+## Choosing the boundary and reference level
+
+Supply all stages and inverts in metres on one vertical datum. The
+example in `resolve_tailwater` below shows how to recover
+depth at an individual outlet. The same water level produces different
+depths for barrels at different elevations.
+
+| Calculation | Flow used to resolve tailwater (m³/s) | Reference for headwater depth |
+| --- | --- | --- |
+| Single barrel | Barrel discharge | Inlet invert |
+| Identical group | Group total before the equal split | Representative inlet invert |
+| Crossing rating point | Crossing total including roadway overflow | Lowest inlet invert or roadway crest |
+
+For a crossing rating point, tailwater depth uses the lowest outlet invert.
+A Manning boundary separately reports normal depth above the receiving channel
+bed. See [profile and result conventions](results.md#longitudinal-hydraulic-profile-convention).
+
+Check [crossing continuity and inverse capacity](../computational_basis.md#crossing-continuity-and-inverse-capacity)
+before using a rating to infer discharge. A forward solution can carry a
+[control transition warning](../computational_basis.md#steep-control-transitions)
+even when the numerical flow balance closes.
+
 ## Checking a crossing rating
 
 A crossing point reports the requested discharge and a signed `discharge_residual`

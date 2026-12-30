@@ -44,7 +44,14 @@ EXTREME_HEADWATER_RATIO: float = 10.0
 
 @dataclass(frozen=True, slots=True)
 class InletControlResult:
-    """Inlet control headwater evaluation result."""
+    """Inlet-control candidate for a single discharge (m³/s).
+
+    Depth is measured above the inlet invert (m). Adding that invert gives
+    the absolute headwater elevation (m). The headwater ratio divides depth
+    by rise. Critical depth and specific energy (m) may be absent when the
+    selected formula does not require them. Inspect warnings before using
+    an extrapolated result.
+    """
 
     headwater_depth: float
     headwater_elevation: float
@@ -142,12 +149,53 @@ def calculate_inlet_control_headwater(
     coefficients: InletCoefficients | None = None,
     g: float = GRAVITATIONAL_ACCELERATION,
 ) -> InletControlResult:
-    """Calculate the upstream headwater depth and elevation under inlet control.
+    """Calculate the inlet-control depth and water-surface elevation.
 
-    Evaluates Form 1 or Form 2 unsubmerged weir flow, submerged orifice flow,
-    or the project's cubic-Hermite implementation of the HDS-5 requirement for a
-    smooth transition tangent to both bounding curves. This is not HY-8's fitted
-    fifth-degree polynomial method.
+    Parameters
+    ----------
+    barrel : CulvertBarrel
+        Prismatic barrel with inlet and outlet inverts on the common datum (m).
+    discharge : float
+        Nonnegative single-barrel flow (m³/s). Zero gives zero depth.
+    coefficients : InletCoefficients, optional
+        Constants matching the physical entrance. These take precedence over
+        barrel coefficients and then the standalone geometry and material defaults.
+    g : float, optional
+        Positive gravitational acceleration (m/s²).
+
+    Returns
+    -------
+    InletControlResult
+        Depth above the inlet invert (m), absolute elevation (m), flow parameter,
+        depth-to-rise ratio, regime and any high-head warnings.
+
+    Raises
+    ------
+    InvalidInputError
+        The inputs or coefficient family are invalid, the inlet is ambiguous
+        or the transition would decrease with increasing flow.
+    ConvergenceError
+        A required critical-depth calculation fails.
+
+    Notes
+    -----
+    For q* up to 3.5 use the specified unsubmerged form. From 4.0 use
+    the submerged equation. The intervening cubic Hermite curve matches
+    both endpoint tangents. HY-8 uses a separate fitted polynomial.
+
+    The laboratory curves cover 0.5 ≤ HW/D ≤ 3.0, where D is the rise.
+    Above 3.0 the direct orifice extension carries a warning. Above 10
+    a second project warning calls for review.
+
+    For circular corrugated steel, this standalone fallback assumes a
+    headwall. The default configured barrel solver assumes a projecting
+    pipe. Supply matching coefficients explicitly when comparing methods.
+    Ellipses require an explicit treatment and orientation.
+
+    References
+    ----------
+    FHWA HDS-5 (2012), Appendix A, equations A.1-A.3 and Tables A.1 and A.2.
+    See also section 3.5.2, p. 3.39, for the laboratory range.
     """
     q: float = finite(discharge, "discharge")
     if q < 0:

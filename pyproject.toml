@@ -38,6 +38,7 @@ dev = [
   "mkdocs>=1.6",
   "mkdocs-material>=9.6",
   "mkdocstrings[python]>=0.30",
+  "numpydoc>=1.11,<2",
   "pymarkdownlnt>=0.9.39",
   "pyright>=1.1.410",
   "pytest>=9",
@@ -51,9 +52,9 @@ external-validation = ["run-hy8>=2026.10.5.1"]
 packages = ["src/culvert_solver"]
 
 [tool.pytest.ini_options]
-addopts = "-ra"
+addopts = "-ra --doctest-modules"
 pythonpath = ["src"]
-testpaths = ["tests"]
+testpaths = ["tests", "src/culvert_solver/models/tailwater.py"]
 
 [tool.pyright]
 # Current tested baseline, not an installation restriction.

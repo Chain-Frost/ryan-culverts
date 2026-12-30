@@ -3,6 +3,24 @@
 Lower-level public calculations for applications that need to assemble or inspect a
 hydraulic workflow explicitly. All dimensions and hydraulic values use SI units.
 
+The [computational basis](../computational_basis.md) records the adopted
+[FHWA HDS-5](https://www.fhwa.dot.gov/engineering/hydraulics/pubs/12026/hif12026.pdf)
+equations, project extensions and validation limits.
+
+- For [inlet control](../computational_basis.md#empirical-relationships-and-transition-policy),
+  match the entrance geometry to the chart, scale and equation form before using
+  Appendix A. The [modern box fit](../research/fhwa_box_inlets.md) uses a different
+  discharge parameter and a narrower headwater range.
+- For [outlet control](../computational_basis.md#outlet-losses-and-profile-requirements),
+  use a resolved downstream elevation. Check the velocity assumption behind the
+  exit loss and the selected profile before adopting a full-flow candidate.
+
+For a circular corrugated steel pipe without explicit coefficients, the
+standalone inlet calculation assumes a headwall (Chart 2, Scale 1). The
+[configured solver](inputs.md#standard-culvert-defaults) assumes a projecting
+pipe (Chart 2, Scale 3). To compare the two calculations, pass the same
+physical inlet coefficients to both.
+
 ::: culvert_solver
     options:
       members:

@@ -28,10 +28,14 @@ from .crossing import solve_crossing_hydraulics
 class RatingCurvePoint:
     """Hydraulic performance metrics at a single operating discharge.
 
-    ``tailwater_depth`` is measured above the barrel outlet invert for a barrel
+    Headwater depth (m) is relative to the inlet invert for a barrel or
+    the lowest inlet or roadway crest for a crossing. Elevations (m) share
+    the project datum. Outlet velocity is in m/s and discharge in m³/s.
+
+    `tailwater_depth` is measured above the barrel outlet invert for a barrel
     curve, or above the lowest outlet invert for a crossing curve. A Manning
     boundary's channel normal depth is separately retained as
-    ``tailwater_resolution.depth`` relative to its channel invert.
+    `tailwater_resolution.depth` relative to its channel invert.
     Crossing points report the signed flow balance in m³/s. The optional
     crossing result retains the exact per-group evidence from that solve.
     Both fields are absent (None) on standalone barrel points.
@@ -54,7 +58,7 @@ class RatingCurvePoint:
 
 @dataclass(frozen=True, slots=True)
 class RatingCurveResult:
-    """Complete discharge rating curve across multiple operating points."""
+    """Rating points sorted by discharge with minimum and maximum requested flow (m³/s)."""
 
     points: tuple[RatingCurvePoint, ...]
     min_discharge: float
@@ -77,10 +81,16 @@ def generate_discharge_range(
     num_points : int, default=11
         Number of points in sequence, must be at least 2.
 
-    Returns:
+    Returns
     -------
     tuple[float, ...]
         Linearly spaced sequence of discharges.
+
+    Raises
+    ------
+    InvalidInputError
+        The bounds are nonfinite, nonpositive or unordered, or fewer than two
+        points are requested.
     """
     q_min: float = finite(min_discharge, "min_discharge")
     if q_min <= 0:
@@ -111,30 +121,42 @@ def generate_barrel_rating_curve(
     configuration: SolverConfiguration | None = None,
     g: float = GRAVITATIONAL_ACCELERATION,
 ) -> RatingCurveResult:
-    """Generate a rating curve for a single culvert barrel across specified discharges.
+    """Evaluate a barrel rating curve at the requested flows.
 
     Parameters
     ----------
     barrel : CulvertBarrel
-        Culvert barrel domain model.
+        Prismatic barrel with inlet and outlet inverts on the common datum (m).
     discharges : Sequence[float]
-        Sequence of strictly positive flow rates Q (m³/s), ordered monotonically.
+        One or more positive single-barrel flows (m³/s), in any order.
     tailwater : TailwaterInput
-        Absolute tailwater elevation (m) or a boundary resolved independently at each
-        barrel discharge.
-    inlet_coefficients : InletCoefficients | None, optional
-        Inlet control regression constants.
-    entrance_loss_coefficient : float | EntranceLossCoefficient | None, optional
-        Inlet entrance loss coefficient Ke.
-    configuration : SolverConfiguration | None, optional
-        Injectable defaults applied consistently to every rating point.
-    g : float, default=GRAVITATIONAL_ACCELERATION
-        Gravitational acceleration (m/s²).
+        Absolute downstream stage (m) or a boundary evaluated at each single-barrel flow.
+    inlet_coefficients : InletCoefficients, optional
+        Inlet constants for this geometry and treatment, overriding the barrel selection.
+    entrance_loss_coefficient : float | EntranceLossCoefficient, optional
+        Nonnegative entrance loss factor Ke (dimensionless) for outlet control.
+    configuration : SolverConfiguration, optional
+        Project defaults used after explicit and barrel-specific selections.
+    g : float, optional
+        Positive gravitational acceleration (m/s²).
 
-    Returns:
+    Returns
     -------
     RatingCurveResult
-        Rating curve points sorted by discharge.
+        Points sorted by increasing discharge, including repeated requests,
+        with stages (m), velocities (m/s), status and warnings.
+
+    Raises
+    ------
+    InvalidInputError
+        The flow sequence is empty or a point lies outside the supported domain.
+    ConvergenceError
+        A required solve fails. No partial curve is returned.
+
+    Notes
+    -----
+    Review warnings before interpolation. Sorting by flow does not establish
+    that headwater is continuous or monotonic across a change of control.
     """
     if not discharges:
         msg = "discharges must contain at least one value."
@@ -189,35 +211,42 @@ def generate_crossing_rating_curve(
     g: float = GRAVITATIONAL_ACCELERATION,
     retain_results: bool = False,
 ) -> RatingCurveResult:
-    """Generate a rating curve for a multi-group road crossing across specified discharges.
+    """Evaluate a crossing rating curve at the requested flows.
 
     Parameters
     ----------
     crossing : CulvertCrossing
-        Culvert crossing domain model.
+        One or more groups with common stages and an optional roadway.
     discharges : Sequence[float]
-        Sequence of strictly positive total crossing discharges Q (m³/s).
+        One or more positive total crossing flows (m³/s), in any order.
     tailwater : TailwaterInput
-        Absolute tailwater elevation (m) or a boundary resolved independently at each
-        total crossing discharge.
-    configuration : SolverConfiguration | None, optional
-        Injectable defaults applied consistently to every crossing calculation.
-    g : float, default=GRAVITATIONAL_ACCELERATION
-        Gravitational acceleration (m/s²).
+        Absolute downstream stage (m) or a boundary evaluated at each total crossing flow.
+    configuration : SolverConfiguration, optional
+        Project defaults used after explicit and barrel-specific selections.
+    g : float, optional
+        Positive gravitational acceleration (m/s²).
+    retain_results : bool, optional
+        Keep the full solution with each point for profile, coefficient and
+        convergence review. This uses extra memory without additional solves.
 
-    retain_results : bool, default=False
-        Retain each original crossing result, including group coefficient selections,
-        profiles and convergence records. This increases memory use for large curves.
-
-    Raises:
-    ------
-    ConvergenceError
-        If a crossing solve fails, no partial curve is returned.
-
-    Returns:
+    Returns
     -------
     RatingCurveResult
-        Rating curve points sorted by discharge.
+        Points sorted by increasing discharge, including repeated requests,
+        with stages (m), velocities (m/s), status and warnings.
+
+    Raises
+    ------
+    InvalidInputError
+        The flow sequence is empty or a point lies outside the supported domain.
+    ConvergenceError
+        A required solve fails. No partial curve is returned.
+
+    Notes
+    -----
+    The reported velocity is the maximum across active barrel outlets or
+    zero for roadway-only flow. Each point records the signed difference
+    between conveyed and requested flow (m³/s).
     """
     if type(retain_results) is not bool:
         msg = "retain_results must be a boolean."

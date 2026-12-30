@@ -197,12 +197,42 @@ def compute_inlet_control_s2_profile(
 ) -> InletControlProfile:
     """Route an S2 profile downstream from critical depth toward normal depth.
 
+    Parameters
+    ----------
+    barrel : CulvertBarrel
+        Prismatic barrel with inlet and outlet inverts on the common datum (m).
+    discharge : float
+        Positive flow through one barrel (m³/s).
+    num_steps : int, optional
+        Number of direct-step depth increments, at least five.
+    g : float, optional
+        Positive gravitational acceleration (m/s²).
+
+    Returns
+    -------
+    InletControlProfile
+        Profile depths (m), stations from the inlet (m), curve type and
+        available convergence evidence.
+
+    Raises
+    ------
+    InvalidInputError
+        The barrel is outside the steep-flow domain or inputs are invalid.
+    ConvergenceError
+        A required depth or profile solve fails.
+
+    Notes
+    -----
     This routine is limited to a positive, hydraulically steep, prismatic barrel
     where normal depth is below critical depth. It does not determine whether a
-    downstream S1 profile or hydraulic jump intrudes into the barrel; the governing
-    solver therefore uses it only for the unambiguous low-tailwater ``S2n`` case.
-    The default depth discretisation is intended for rapid rating calculations;
-    callers can increase ``num_steps`` for profile plotting or refinement checks.
+    downstream S1 profile or hydraulic jump intrudes into the barrel. Use
+    `compute_steep_inlet_control_profile` to check for these effects.
+    The default depth discretisation is intended for rapid rating calculations.
+    Callers can increase `num_steps` for profile plotting or refinement checks.
+
+    References
+    ----------
+    FHWA HDS-5 (2012), section 3.5, pp. 3.36-3.37.
     """
     q: float = finite(discharge, "discharge")
     if q <= 0:
@@ -332,9 +362,42 @@ def compute_steep_inlet_control_profile(
 ) -> InletControlProfile:
     """Resolve S2, swept-out-jump, in-barrel JS1, or inlet-reaching S1 flow.
 
+    Parameters
+    ----------
+    barrel : CulvertBarrel
+        Prismatic barrel with inlet and outlet inverts on the common datum (m).
+    discharge : float
+        Positive flow through one barrel (m³/s).
+    tailwater : TailwaterCondition | float
+        Fixed downstream water-surface elevation (m) on the barrel datum.
+    num_steps : int, optional
+        Number of direct-step depth increments, at least five.
+    g : float, optional
+        Positive gravitational acceleration (m/s²).
+
+    Returns
+    -------
+    InletControlProfile
+        Profile depths (m), stations from the inlet (m), curve type and
+        available convergence evidence.
+
+    Raises
+    ------
+    InvalidInputError
+        The barrel is outside the steep-flow domain, inputs are invalid
+        or the outlet is submerged.
+    ConvergenceError
+        A required depth or profile solve fails.
+
+    Notes
+    -----
     The S2 profile is routed downstream and compared with the backward S1 profile
     using conjugate depths from equal momentum. A duplicated station at an
     identified jump records the pre- and post-jump depths explicitly.
+
+    References
+    ----------
+    FHWA HDS-5 (2012), section 3.5, pp. 3.36-3.37.
     """
     q: float = finite(discharge, "discharge")
     if q <= 0.0:
@@ -495,21 +558,28 @@ def compute_backwater_profile(
     discharge : float
         Volumetric flow rate Q (m³/s), strictly positive.
     tailwater : TailwaterCondition | float
-        Downstream tailwater condition or elevation (m).
+        Fixed water-surface elevation (m) on the barrel datum.
     entrance_loss_coefficient : float | EntranceLossCoefficient
         Inlet entrance loss coefficient Ke.
     num_steps : int, default=50
-        Number of direct-step depth increments.
+        Number of direct-step depth increments, at least five.
     g : float, default=GRAVITATIONAL_ACCELERATION
         Gravitational acceleration (m/s²).
 
-    Returns:
+    Returns
     -------
     WaterSurfaceProfile
         Computed profile points ordered from inlet (station 0.0) to outlet (station L),
         governing curve type, and upstream headwater elevation.
 
-    Notes:
+    Raises
+    ------
+    InvalidInputError
+        Inputs are invalid or the downstream water surface reaches the outlet crown.
+    ConvergenceError
+        The driving head or a required hydraulic root cannot be resolved.
+
+    Notes
     -----
     This routine supports free-surface backwater curves and an upstream full-flow
     continuation when an M2 profile reaches the crown. A submerged outlet alone does

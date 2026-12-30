@@ -41,11 +41,39 @@ def calculate_critical_depth(
     g: float = GRAVITATIONAL_ACCELERATION,
     tolerances: RootTolerances = _DEFAULT_CRITICAL_TOLERANCES,
 ) -> CriticalDepthResult:
-    """Compute the critical depth where Froude number Fr = 1 (minimum specific energy).
+    """Compute the critical depth at minimum specific energy.
 
-    For rectangular cross-sections, an exact closed-form analytical solution is used.
-    For other geometries, the continuous relation g*A(y)³ - Q²*T(y) = 0 is solved
-    using a bracket-preserving Brent solver.
+    Parameters
+    ----------
+    geometry : CrossSectionGeometry
+        Internal barrel section with dimensions in metres.
+    discharge : float
+        Nonnegative flow through one barrel (m³/s).
+    g : float, optional
+        Positive gravitational acceleration (m/s²).
+    tolerances : RootTolerances, optional
+        Stopping criteria for the bracketed depth solve (m).
+
+    Returns
+    -------
+    CriticalDepthResult
+        Depth above the invert and specific energy (m), Froude number,
+        submergence flag and available root evidence.
+
+    Raises
+    ------
+    InvalidInputError
+        Flow is negative, gravity is nonpositive or an input is nonfinite.
+    ConvergenceError
+        The bracketed depth solve fails.
+
+    Notes
+    -----
+    For a rectangular section use the analytical depth. For other sections
+    seek `g A³ = Q² T` with Brent's method, where A is wetted area (m²)
+    and T is free-surface width (m). The search stops just inside the dry
+    and crown limits. Check `is_submerged` before assuming a free surface
+    with Froude number one. Zero discharge returns zero depth.
     """
     q: float = finite(discharge, "discharge")
     if q < 0:

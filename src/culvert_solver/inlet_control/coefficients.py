@@ -33,7 +33,19 @@ _HDS5_TABLE_A2_INLET_REF = SourceReference(
 
 @dataclass(frozen=True, slots=True)
 class InletCoefficients:
-    """Empirical regression constants and equation form for culvert inlet control."""
+    """Empirical inlet-control constants for a single entrance treatment.
+
+    Keep the equation form, shape, chart, scale and source together. Use K
+    and M for the unsubmerged equation and c and Y for the submerged one.
+    The slope correction multiplies the barrel gradient (m/m) in forms A.1
+    and A.3. A compatible shape alone cannot establish that the material,
+    edge treatment and orientation match the published row.
+
+    References
+    ----------
+    FHWA HDS-5 (2012), Appendix A, equations A.1-A.3 and Tables A.1 and A.2.
+    Table A.2 includes discontinued ellipse Charts 29 and 30.
+    """
 
     name: str
     chart: int | None
