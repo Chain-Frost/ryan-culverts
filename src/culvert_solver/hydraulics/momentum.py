@@ -5,10 +5,8 @@ from ..constants import GRAVITATIONAL_ACCELERATION
 from ..exceptions import InvalidInputError
 from ..geometry.base import CrossSectionGeometry
 from ..numerical.roots import solve_bracketed
-from ..numerical.tolerances import RootTolerances
+from ..numerical.tolerances import HYDRAULIC_DEPTH_TOLERANCES
 from .critical import calculate_critical_depth
-
-_SEQUENT_DEPTH_TOLERANCES = RootTolerances(x_abs=1e-7, x_rel=1e-9)
 
 
 def hydrostatic_pressure_moment(
@@ -92,5 +90,5 @@ def calculate_sequent_depth(
         residual,
         lower,
         upper,
-        tolerances=_SEQUENT_DEPTH_TOLERANCES,
+        tolerances=HYDRAULIC_DEPTH_TOLERANCES,
     ).root

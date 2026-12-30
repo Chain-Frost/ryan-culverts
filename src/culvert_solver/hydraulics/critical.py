@@ -9,10 +9,11 @@ from ..exceptions import InvalidInputError
 from ..geometry.base import CrossSectionGeometry
 from ..geometry.rectangular import RectangularGeometry
 from ..numerical.roots import RootResult, solve_brent
-from ..numerical.tolerances import RootTolerances
+from ..numerical.tolerances import (
+    HYDRAULIC_DEPTH_TOLERANCES,
+    RootTolerances,
+)
 from .primitives import froude_number
-
-_DEFAULT_CRITICAL_TOLERANCES = RootTolerances(x_abs=1e-7, x_rel=1e-9)
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,7 +40,7 @@ def calculate_critical_depth(
     discharge: float,
     *,
     g: float = GRAVITATIONAL_ACCELERATION,
-    tolerances: RootTolerances = _DEFAULT_CRITICAL_TOLERANCES,
+    tolerances: RootTolerances = HYDRAULIC_DEPTH_TOLERANCES,
 ) -> CriticalDepthResult:
     """Compute the critical depth at minimum specific energy.
 

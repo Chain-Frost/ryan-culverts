@@ -58,6 +58,7 @@ class HydraulicWarning:
 
 
 _WARNING_RESULT_STATUS: dict[HydraulicWarningCode, HydraulicResultStatus] = {
+    HydraulicWarningCode.ENTRANCE_TREATMENT_CONFLICT: HydraulicResultStatus.VALID_WITH_ADVISORY,
     HydraulicWarningCode.INLET_CONTROL_HIGH_HEAD_EXTENSION: HydraulicResultStatus.VALID_WITH_ADVISORY,
     HydraulicWarningCode.INLET_CONTROL_EXTREME_HEADWATER: HydraulicResultStatus.VALID_WITH_ADVISORY,
     HydraulicWarningCode.INLET_OUTLET_DEPTH_APPROXIMATION: HydraulicResultStatus.APPROXIMATE,
