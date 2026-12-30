@@ -53,7 +53,8 @@ No native HY-8 comparison was run or retained data changed.
 ## Hydraulic API documentation follow-up
 
 ND-16 covers the existing eight public callables. Owner at handoff is
-Unassigned. The same pytest run checks section names and order (GL06–GL07),
+Unassigned. The same pytest run checks docstring presence, section names
+and order (GL06–GL08),
 parameter coverage and descriptions (PR01–PR10), return coverage and
 descriptions (RT01–RT05), yields for generators (YD01) and descriptions in
 existing See Also sections (SA02–SA04). RT01 detects value-producing returns
