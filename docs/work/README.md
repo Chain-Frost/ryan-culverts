@@ -62,6 +62,25 @@ MkDocs, Git whitespace, wheel verification and isolated installed-wheel smoke
 checks passed. The installed wheel reproduced all three inlet comparisons.
 No native HY-8 comparison was run or retained data changed.
 
+## Hydraulic API documentation follow-up
+
+ND-16 covers the existing eight public callables. Owner at handoff is
+Unassigned. The same pytest run checks docstring presence, section names
+and order (GL06–GL08),
+parameter coverage and descriptions (PR01–PR10), return coverage and
+descriptions (RT01–RT05), yields for generators (YD01) and descriptions in
+existing See Also sections (SA02–SA04). RT01 detects value-producing returns
+from source. Test fixtures demonstrate the checks and confirm that a None
+return needs no Returns section. Generated constructors stay outside the
+callable list.
+
+The group and crossing results describe receiving versus allocated discharge,
+convergence evidence and applicability notices. The tailwater example shows
+that a fixed-stage boundary retains the requested discharge and leaves
+channel depth unset. Review physical units, common datum, empirical
+applicability and convergence evidence against the
+[computational basis](../computational_basis.md).
+
 ## Hydraulic API documentation pilot
 
 [Issue #71](https://github.com/Chain-Frost/ryan-culverts/issues/71).

@@ -500,6 +500,8 @@ def resolve_tailwater(
     >>> stage = resolve_tailwater(boundary, discharge=2.0)
     >>> stage.elevation, boundary.depth_at_invert(outlet_invert=50.0)
     (50.75, 0.75)
+    >>> stage.discharge, stage.depth
+    (2.0, None)
     >>> boundary.depth_at_invert(outlet_invert=51.0)
     0.0
     """
