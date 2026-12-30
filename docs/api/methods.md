@@ -15,11 +15,12 @@ equations, project extensions and validation limits.
   use a resolved downstream elevation. Check the velocity assumption behind the
   exit loss and the selected profile before adopting a full-flow candidate.
 
-For a circular corrugated steel pipe without explicit coefficients, the
-standalone inlet calculation assumes a headwall (Chart 2, Scale 1). The
-[configured solver](inputs.md#standard-culvert-defaults) assumes a projecting
-pipe (Chart 2, Scale 3). To compare the two calculations, pass the same
-physical inlet coefficients to both.
+For circular corrugated steel pipe (CSP), the standalone inlet calculation
+and the [configured solver](inputs.md#standard-culvert-defaults) both default
+to a projecting inlet (Chart 2, Scale 3). To reproduce the former standalone
+headwall default (Chart 2, Scale 1), pass `coefficients=CIRCULAR_CMP_HEADWALL`
+to `calculate_inlet_control_headwater` or set `inlet_coefficients` on the
+barrel. An explicit function argument takes precedence over the barrel setting.
 
 ::: culvert_solver
     options:

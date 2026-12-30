@@ -17,7 +17,7 @@ from ..models.materials import CONCRETE, CONCRETE_BOX, CONCRETE_PIPE, CORRUGATED
 from ..models.results import FlowRegime, HydraulicWarning
 from .coefficients import (
     BOX_CONCRETE_FLARED_WINGWALLS_30_75,
-    CIRCULAR_CMP_HEADWALL,
+    CIRCULAR_CMP_PROJECTING,
     CIRCULAR_CONCRETE_SQUARE_EDGE,
     InletCoefficients,
 )
@@ -96,7 +96,7 @@ def _default_coefficients_for_barrel(barrel: CulvertBarrel) -> InletCoefficients
     """Select standard default inlet coefficients based on geometry and material."""
     if isinstance(barrel.geometry, CircularGeometry):
         if barrel.material == CORRUGATED_STEEL:
-            return CIRCULAR_CMP_HEADWALL
+            return CIRCULAR_CMP_PROJECTING
         if barrel.material in {CONCRETE, CONCRETE_PIPE}:
             return CIRCULAR_CONCRETE_SQUARE_EDGE
         msg = (
@@ -187,9 +187,9 @@ def calculate_inlet_control_headwater(
     Above 3.0 the direct orifice extension carries a warning. Above 10
     a second project warning calls for review.
 
-    For circular corrugated steel, this standalone fallback assumes a
-    headwall. The default configured barrel solver assumes a projecting
-    pipe. Supply matching coefficients explicitly when comparing methods.
+    Circular corrugated steel pipe defaults to a projecting inlet (Chart 2,
+    Scale 3), as in the barrel solver. For a headwall, pass
+    ``coefficients=CIRCULAR_CMP_HEADWALL`` or set it on the barrel.
     Ellipses require an explicit treatment and orientation.
 
     References
