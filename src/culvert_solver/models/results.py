@@ -222,11 +222,23 @@ class BarrelHydraulicResult:
 class GroupHydraulicResult:
     """Equal-flow group solution and applicability evidence.
 
-    The total and representative barrel discharges are in m³/s. The barrel
-    result uses the shared downstream stage (m). The boundary can therefore
-    record a larger discharge than the individual barrel. A direct split
-    needs no discharge root. Review applicability notices separately from
-    the representative barrel's computational status.
+    Attributes
+    ----------
+    group : CulvertGroup
+        Group represented by the calculation.
+    total_discharge, barrel_discharge : float
+        Allocated group discharge and representative single-barrel
+        discharge, respectively (m³/s).
+    barrel_result : BarrelHydraulicResult
+        Representative barrel calculation using the shared downstream stage.
+    discharge_convergence : ConvergenceRecord or None
+        Numerical evidence for a discharge solve. A direct split needs no root.
+    tailwater_resolution : TailwaterResolution or None
+        Boundary evidence at the receiving discharge, which may exceed
+        the representative barrel flow.
+    applicability_notices : tuple of HydraulicApplicabilityNotice
+        Limits including the equal-flow assumption for multiple barrels.
+        Review these alongside the representative barrel's status.
     """
 
     group: CulvertGroup
@@ -256,10 +268,29 @@ class GroupHydraulicResult:
 class CrossingHydraulicResult:
     """Common water levels (m), requested flow and allocation evidence.
 
-    Group and roadway discharges are in m³/s. A positive discharge residual
-    means their sum exceeds the request. The headwater root is absent for
-    a direct allocation. Status aggregates active group results. Inspect
-    the separate notices for limitations of the equal-flow assumption.
+    Attributes
+    ----------
+    headwater_elevation, tailwater_elevation : float
+        Common upstream and downstream stages (m) on the project datum.
+    total_discharge : float
+        Requested crossing discharge (m³/s), including any roadway flow.
+    group_results : tuple of GroupHydraulicResult
+        Allocations for the individual groups, including inactive groups.
+    headwater_convergence : ConvergenceRecord or None
+        Numerical evidence for the common-headwater solve. A direct
+        allocation needs no root.
+    roadway_result : RoadwayOvertoppingResult or None
+        Roadway hydraulic result when available.
+    tailwater_resolution : TailwaterResolution or None
+        Boundary evidence evaluated at the requested crossing discharge.
+    applicability_notices : tuple of HydraulicApplicabilityNotice
+        Crossing and group applicability limits, with duplicates removed.
+
+    Notes
+    -----
+    A positive discharge residual (m³/s) means culvert and roadway flows
+    sum to more than the request. Status aggregates active group results.
+    Check applicability notices before relying on a representative barrel.
     """
 
     headwater_elevation: float
