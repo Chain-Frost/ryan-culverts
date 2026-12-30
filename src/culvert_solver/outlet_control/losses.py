@@ -4,11 +4,7 @@ from dataclasses import dataclass
 
 from .._validation import finite
 from ..exceptions import InvalidInputError
-from ..geometry.circular import CircularGeometry
-from ..geometry.elliptical import HorizontalEllipseGeometry, VerticalEllipseGeometry
-from ..geometry.filleted_rectangular import FilletedRectangularGeometry
-from ..geometry.hy8_oval import Hy8ConcreteOvalGeometry
-from ..geometry.rectangular import RectangularGeometry
+from ..geometry.family import geometry_family
 from ..hydraulics.primitives import friction_head_loss, minor_head_loss
 from ..models.barrel import CulvertBarrel
 from ..models.enums import ExitLossSelectionBasis, GeometryShape
@@ -40,7 +36,25 @@ STANDARD_EXIT_LOSS_COEFFICIENT: float = 1.0
 
 @dataclass(frozen=True, slots=True)
 class EntranceLossCoefficient:
-    """Entrance loss coefficient Ke and source metadata for culvert outlet control."""
+    """Entrance loss factor for outlet control.
+
+    Parameters
+    ----------
+    name : str
+        Physical entrance treatment.
+    ke : float
+        Nonnegative dimensionless multiplier of barrel velocity head.
+    shape : GeometryShape, optional
+        Applicable cross-section family.
+    reference : SourceReference, optional
+        Published row or project evidence supporting the value.
+    concrete_pipe_only : bool, optional
+        Restrict use to concrete pipe materials when the source requires it.
+
+    References
+    ----------
+    FHWA HDS-5 (2012), Table C.2.
+    """
 
     name: str
     ke: float
@@ -102,7 +116,28 @@ STANDARD_EXIT_LOSS_SELECTION = ExitLossSelection(
 
 
 def resolve_exit_loss_coefficient(override: float | None = None) -> ExitLossSelection:
-    """Resolve Ko from an optional numeric override or the sourced HDS-5 default."""
+    """Select the outlet velocity-head loss factor.
+
+    Parameters
+    ----------
+    override : float, optional
+        Nonnegative dimensionless Ko. Omit only when the reservoir or pool
+        assumption of negligible receiving velocity is appropriate.
+
+    Returns
+    -------
+    ExitLossSelection
+        Adopted factor, selection basis and default source where applicable.
+
+    Raises
+    ------
+    InvalidInputError
+        The override is negative or nonfinite.
+
+    References
+    ----------
+    FHWA HDS-5 (2012), equation 3.4c, Ko = 1.
+    """
     if override is None:
         return STANDARD_EXIT_LOSS_SELECTION
     ko: float = finite(override, "exit_loss_coefficient")
@@ -119,16 +154,7 @@ def resolve_exit_loss_coefficient(override: float | None = None) -> ExitLossSele
 
 def validate_entrance_loss_shape(barrel: CulvertBarrel, coefficient: EntranceLossCoefficient) -> None:
     """Reject an entrance-loss coefficient for a different geometry family."""
-    if isinstance(barrel.geometry, CircularGeometry):
-        barrel_shape: GeometryShape = GeometryShape.CIRCULAR
-    elif isinstance(barrel.geometry, (HorizontalEllipseGeometry, Hy8ConcreteOvalGeometry)):
-        barrel_shape = GeometryShape.HORIZONTAL_ELLIPSE
-    elif isinstance(barrel.geometry, VerticalEllipseGeometry):
-        barrel_shape = GeometryShape.VERTICAL_ELLIPSE
-    elif isinstance(barrel.geometry, (RectangularGeometry, FilletedRectangularGeometry)):
-        barrel_shape = GeometryShape.RECTANGULAR
-    else:
-        barrel_shape = GeometryShape.ANY
+    barrel_shape = geometry_family(barrel.geometry)
     if coefficient.shape not in (GeometryShape.ANY, barrel_shape):
         msg = (
             f"Entrance-loss coefficient for {coefficient.shape.value!r} geometry cannot be "
@@ -252,12 +278,56 @@ BOX_CONCRETE_HEADWALL_ROUNDED = EntranceLossCoefficient(
 
 
 def calculate_entrance_loss(velocity_head: float, ke: float) -> float:
-    """Entrance loss he = Ke * hv in metres."""
+    """Calculate entrance loss from the barrel velocity head.
+
+    Parameters
+    ----------
+    velocity_head : float
+        Nonnegative V²/(2g) at the entrance (m).
+    ke : float
+        Nonnegative dimensionless entrance factor.
+
+    Returns
+    -------
+    float
+        Head loss (m) equal to the factor times the velocity head.
+
+    Raises
+    ------
+    InvalidInputError
+        Either input is negative or nonfinite.
+
+    References
+    ----------
+    FHWA HDS-5 (2012), equation 3.4a and Table C.2.
+    """
     return minor_head_loss(ke, velocity_head)
 
 
 def calculate_friction_loss(length: float, friction_slope: float) -> float:
-    """Friction loss hf = L * Sf in metres."""
+    """Calculate friction loss along a uniform reach.
+
+    Parameters
+    ----------
+    length : float
+        Nonnegative reach length L (m).
+    friction_slope : float
+        Nonnegative energy gradient Sf (m/m).
+
+    Returns
+    -------
+    float
+        Friction head loss L times Sf (m).
+
+    Raises
+    ------
+    InvalidInputError
+        Either input is negative or nonfinite.
+
+    References
+    ----------
+    FHWA HDS-5 (2012), equation 3.4b, using the direct SI friction slope.
+    """
     return friction_head_loss(length, friction_slope)
 
 
@@ -265,7 +335,29 @@ def calculate_exit_loss(
     velocity_head: float,
     ko: float = STANDARD_EXIT_LOSS_COEFFICIENT,
 ) -> float:
-    """Exit loss ho = Ko * hv in metres."""
+    """Calculate exit loss from the barrel velocity head.
+
+    Parameters
+    ----------
+    velocity_head : float
+        Nonnegative V²/(2g) at the exit (m).
+    ko : float, optional
+        Nonnegative dimensionless exit factor. The default assumes a reservoir or pool.
+
+    Returns
+    -------
+    float
+        Head loss (m) equal to the factor times the velocity head.
+
+    Raises
+    ------
+    InvalidInputError
+        Either input is negative or nonfinite.
+
+    References
+    ----------
+    FHWA HDS-5 (2012), equation 3.4c.
+    """
     return minor_head_loss(ko, velocity_head)
 
 
@@ -274,7 +366,27 @@ def calculate_total_head_loss(
     friction_loss: float,
     exit_loss: float,
 ) -> float:
-    """Total head loss H = he + hf + ho in metres."""
+    """Sum the three outlet-control loss components.
+
+    Parameters
+    ----------
+    entrance_loss : float
+        Nonnegative entrance head loss (m).
+    friction_loss : float
+        Nonnegative barrel friction head loss (m).
+    exit_loss : float
+        Nonnegative exit head loss (m).
+
+    Returns
+    -------
+    float
+        Total energy loss (m) across the system.
+
+    Raises
+    ------
+    InvalidInputError
+        Any component is negative or nonfinite.
+    """
     he: float = finite(entrance_loss, "entrance_loss")
     if he < 0:
         msg = "entrance_loss must be nonnegative."

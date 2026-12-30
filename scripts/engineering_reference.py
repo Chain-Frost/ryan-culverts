@@ -26,6 +26,7 @@ from culvert_solver import (
 )
 
 MARKER = "<!-- generated-engineering-parameters -->"
+DEFAULTS_MARKER = "<!-- generated-standard-culvert-defaults -->"
 
 
 def _table(headers: tuple[str, ...], rows: list[tuple[str, ...]]) -> str:
@@ -36,6 +37,32 @@ def _table(headers: tuple[str, ...], rows: list[tuple[str, ...]]) -> str:
             *("| " + " | ".join(row) + " |" for row in rows),
         ]
     )
+
+
+def render_standard_culvert_defaults() -> str:
+    """Render the default inlet and entrance-loss selections from the solver policy."""
+    defaults = DEFAULT_SOLVER_CONFIGURATION
+    rows = [
+        (label, inlet.name, entrance.name, str(entrance.ke))
+        for label, inlet, entrance in (
+            (
+                "Circular `CONCRETE_PIPE`",
+                defaults.default_circular_concrete_inlet,
+                defaults.default_circular_concrete_loss,
+            ),
+            (
+                "Circular `CORRUGATED_STEEL`",
+                defaults.default_circular_cmp_inlet,
+                defaults.default_circular_cmp_loss,
+            ),
+            (
+                "Rectangular `CONCRETE_BOX`",
+                defaults.default_rectangular_inlet,
+                defaults.default_rectangular_loss,
+            ),
+        )
+    ]
+    return _table(("Geometry/material", "Inlet", "Entrance", "Ke"), rows)
 
 
 def render_engineering_parameters() -> str:
@@ -111,27 +138,6 @@ def render_engineering_parameters() -> str:
         VERTICAL_ELLIPSE_LOSS_SQUARE_EDGE,
     )
     loss_rows = [(item.name, str(item.ke), item.shape.value, source_id(item.reference)) for item in entrance_records]
-    defaults = DEFAULT_SOLVER_CONFIGURATION
-    default_rows = [
-        (label, inlet.name, entrance.name, str(entrance.ke))
-        for label, inlet, entrance in (
-            (
-                "Circular concrete",
-                defaults.default_circular_concrete_inlet,
-                defaults.default_circular_concrete_loss,
-            ),
-            (
-                "Circular CSP",
-                defaults.default_circular_cmp_inlet,
-                defaults.default_circular_cmp_loss,
-            ),
-            (
-                "Rectangular box",
-                defaults.default_rectangular_inlet,
-                defaults.default_rectangular_loss,
-            ),
-        )
-    ]
     exit_selection = STANDARD_EXIT_LOSS_SELECTION
     exit_source = exit_selection.source
     if exit_source is None:
@@ -184,7 +190,7 @@ def render_engineering_parameters() -> str:
         "## Entrance loss coefficients",
         _table(("Entrance", "Ke", "Shape", "Source ID"), loss_rows),
         "## Default inlet and entrance arrangements",
-        _table(("Material/shape", "Inlet", "Entrance", "Ke"), default_rows),
+        render_standard_culvert_defaults(),
         "## Default exit loss",
         f"{exit_selection.name}: Ko = {exit_selection.ko}. Source: {source_id(exit_source)}.",
         "## Publication register",
@@ -208,7 +214,9 @@ def render_engineering_parameters() -> str:
 
 
 def on_page_markdown(markdown: str, **_: object) -> str:
-    """Replace the marker at MkDocs build time; never write a second copy of the tables."""
-    if MARKER not in markdown:
-        return markdown
-    return markdown.replace(MARKER, render_engineering_parameters())
+    """Replace engineering reference markers at MkDocs build time."""
+    if MARKER in markdown:
+        markdown = markdown.replace(MARKER, render_engineering_parameters())
+    if DEFAULTS_MARKER in markdown:
+        markdown = markdown.replace(DEFAULTS_MARKER, render_standard_culvert_defaults())
+    return markdown

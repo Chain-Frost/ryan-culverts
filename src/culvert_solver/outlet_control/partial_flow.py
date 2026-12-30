@@ -40,27 +40,45 @@ def calculate_partial_flow_outlet_headwater(
     num_steps: int = 50,
     g: float = GRAVITATIONAL_ACCELERATION,
 ) -> PartialFlowOutletResult:
-    """Calculate headwater elevation for partially full culvert outlet control via backwater.
+    """Calculate the outlet-control candidate by routing a backwater profile.
 
     Parameters
     ----------
     barrel : CulvertBarrel
-        Culvert barrel domain model.
+        Prismatic barrel with inlet and outlet inverts on the common datum (m).
     discharge : float
-        Discharge Q (m³/s), strictly positive.
+        Positive flow through one barrel (m³/s).
     tailwater : TailwaterCondition | float
-        Tailwater condition or elevation (m).
+        Fixed downstream water-surface elevation (m) on the barrel datum.
     entrance_loss_coefficient : float | EntranceLossCoefficient
-        Entrance loss coefficient Ke.
-    num_steps : int, default=50
-        Number of steps for the direct-step integration.
-    g : float, default=GRAVITATIONAL_ACCELERATION
-        Gravitational acceleration (m/s²).
+        Nonnegative Ke (dimensionless) for the actual entrance treatment.
+    num_steps : int, optional
+        Number of direct-step depth increments, at least five.
+    g : float, optional
+        Positive gravitational acceleration (m/s²).
 
-    Returns:
+    Returns
     -------
     PartialFlowOutletResult
-        Comprehensive partial-flow outlet control result including full profile points.
+        Headwater elevation and inlet-relative depth (m), entrance loss (m),
+        profile and length of any upstream full reach (m).
+
+    Raises
+    ------
+    InvalidInputError
+        Inputs are invalid or the downstream stage reaches the outlet crown.
+    ConvergenceError
+        The profile or a required hydraulic root cannot be resolved.
+
+    Notes
+    -----
+    Start at the greater of critical depth and tailwater depth above
+    the outlet invert. An M2 profile can reach the crown upstream. Use
+    `determine_governing_regime` for a submerged outlet or competing controls.
+
+    References
+    ----------
+    FHWA HDS-5 (2012), section 3.1.4, equations 3.1-3.7 and Table C.2.
     """
     q: float = finite(discharge, "discharge")
     if q <= 0:

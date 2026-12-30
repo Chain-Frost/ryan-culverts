@@ -5,22 +5,11 @@ from dataclasses import dataclass
 from .._validation import finite
 from ..constants import GRAVITATIONAL_ACCELERATION
 from ..exceptions import InvalidInputError
-from ..geometry.circular import CircularGeometry
-from ..geometry.elliptical import HorizontalEllipseGeometry, VerticalEllipseGeometry
-from ..geometry.filleted_rectangular import FilletedRectangularGeometry
-from ..geometry.hy8_oval import Hy8ConcreteOvalGeometry
-from ..geometry.rectangular import RectangularGeometry
 from ..hydraulics.critical import CriticalDepthResult, calculate_critical_depth
 from ..models.barrel import CulvertBarrel
-from ..models.enums import GeometryShape, HydraulicWarningCode, InletEquationForm
-from ..models.materials import CONCRETE, CONCRETE_BOX, CONCRETE_PIPE, CORRUGATED_STEEL
+from ..models.enums import HydraulicWarningCode, InletEquationForm
 from ..models.results import FlowRegime, HydraulicWarning
-from .coefficients import (
-    BOX_CONCRETE_FLARED_WINGWALLS_30_75,
-    CIRCULAR_CMP_HEADWALL,
-    CIRCULAR_CONCRETE_SQUARE_EDGE,
-    InletCoefficients,
-)
+from .coefficients import InletCoefficients
 from .fhwa import (
     KU_SI,
     Q_STAR_SUBMERGED_THRESHOLD,
@@ -44,7 +33,14 @@ EXTREME_HEADWATER_RATIO: float = 10.0
 
 @dataclass(frozen=True, slots=True)
 class InletControlResult:
-    """Inlet control headwater evaluation result."""
+    """Inlet-control candidate for a single discharge (m³/s).
+
+    Depth is measured above the inlet invert (m). Adding that invert gives
+    the absolute headwater elevation (m). The headwater ratio divides depth
+    by rise. Critical depth and specific energy (m) may be absent when the
+    selected formula does not require them. Inspect warnings before using
+    an extrapolated result.
+    """
 
     headwater_depth: float
     headwater_elevation: float
@@ -85,56 +81,6 @@ def _high_head_warnings(headwater_ratio: float) -> tuple[HydraulicWarning, ...]:
     return tuple(warnings)
 
 
-def _default_coefficients_for_barrel(barrel: CulvertBarrel) -> InletCoefficients:
-    """Select standard default inlet coefficients based on geometry and material."""
-    if isinstance(barrel.geometry, CircularGeometry):
-        if barrel.material == CORRUGATED_STEEL:
-            return CIRCULAR_CMP_HEADWALL
-        if barrel.material in {CONCRETE, CONCRETE_PIPE}:
-            return CIRCULAR_CONCRETE_SQUARE_EDGE
-        msg = (
-            "No default inlet coefficients exist for this circular barrel material; "
-            "provide inlet_coefficients explicitly."
-        )
-        raise InvalidInputError(msg)
-    if isinstance(barrel.geometry, (HorizontalEllipseGeometry, VerticalEllipseGeometry, Hy8ConcreteOvalGeometry)):
-        msg = "Elliptical inlet treatment is ambiguous; provide inlet_coefficients explicitly."
-        raise InvalidInputError(msg)
-    if isinstance(barrel.geometry, (RectangularGeometry, FilletedRectangularGeometry)):
-        if barrel.material in {CONCRETE, CONCRETE_BOX}:
-            return BOX_CONCRETE_FLARED_WINGWALLS_30_75
-        msg = (
-            "No default inlet coefficients exist for this rectangular barrel material; "
-            "provide inlet_coefficients explicitly."
-        )
-        raise InvalidInputError(msg)
-    msg = "No default inlet coefficients exist for this geometry; provide them explicitly."
-    raise InvalidInputError(msg)
-
-
-def _validate_coefficient_shape(barrel: CulvertBarrel, coefficients: InletCoefficients) -> None:
-    """Reject empirical coefficients that do not apply to the barrel geometry family."""
-    if isinstance(barrel.geometry, CircularGeometry):
-        barrel_shape: GeometryShape = GeometryShape.CIRCULAR
-    elif isinstance(barrel.geometry, (HorizontalEllipseGeometry, Hy8ConcreteOvalGeometry)):
-        barrel_shape = GeometryShape.HORIZONTAL_ELLIPSE
-    elif isinstance(barrel.geometry, VerticalEllipseGeometry):
-        barrel_shape = GeometryShape.VERTICAL_ELLIPSE
-    elif isinstance(barrel.geometry, (RectangularGeometry, FilletedRectangularGeometry)):
-        barrel_shape = GeometryShape.RECTANGULAR
-    else:
-        barrel_shape = GeometryShape.ANY
-    if coefficients.shape not in (GeometryShape.ANY, barrel_shape):
-        msg = (
-            f"Inlet coefficients for {coefficients.shape.value!r} geometry cannot be used "
-            f"with {barrel_shape.value!r} geometry."
-        )
-        raise InvalidInputError(msg)
-    if coefficients.concrete_pipe_only and barrel.material not in (CONCRETE, CONCRETE_PIPE):
-        msg = "Concrete ellipse inlet coefficients require a concrete pipe material."
-        raise InvalidInputError(msg)
-
-
 def calculate_inlet_control_headwater(
     barrel: CulvertBarrel,
     discharge: float,
@@ -142,13 +88,71 @@ def calculate_inlet_control_headwater(
     coefficients: InletCoefficients | None = None,
     g: float = GRAVITATIONAL_ACCELERATION,
 ) -> InletControlResult:
-    """Calculate the upstream headwater depth and elevation under inlet control.
+    """Calculate the inlet-control depth and water-surface elevation.
 
-    Evaluates Form 1 or Form 2 unsubmerged weir flow, submerged orifice flow,
-    or the project's cubic-Hermite implementation of the HDS-5 requirement for a
-    smooth transition tangent to both bounding curves. This is not HY-8's fitted
-    fifth-degree polynomial method.
+    Parameters
+    ----------
+    barrel : CulvertBarrel
+        Prismatic barrel with inlet and outlet inverts on the common datum (m).
+    discharge : float
+        Nonnegative single-barrel flow (m³/s). Zero gives zero depth.
+    coefficients : InletCoefficients, optional
+        Constants matching the physical entrance. These take precedence over
+        barrel coefficients, a matched standard loss treatment and library defaults.
+    g : float, optional
+        Positive gravitational acceleration (m/s²).
+
+    Returns
+    -------
+    InletControlResult
+        Depth above the inlet invert (m), absolute elevation (m), flow parameter,
+        depth-to-rise ratio, regime and any high-head warnings.
+
+    Raises
+    ------
+    InvalidInputError
+        The inputs or coefficient family are invalid, the inlet is ambiguous
+        or the transition would decrease with increasing flow.
+    ConvergenceError
+        A required critical-depth calculation fails.
+
+    Notes
+    -----
+    For q* up to 3.5 use the specified unsubmerged form. From 4.0 use
+    the submerged equation. The intervening cubic Hermite curve matches
+    both endpoint tangents. HY-8 uses a separate fitted polynomial.
+
+    The laboratory curves cover 0.5 ≤ HW/D ≤ 3.0, where D is the rise.
+    Above 3.0 the direct orifice extension carries a warning. Above 10
+    a second project warning calls for review.
+
+    Circular corrugated steel pipe defaults to a projecting inlet (Chart 2,
+    Scale 3), as in the barrel solver. For a headwall, pass
+    ``coefficients=CIRCULAR_CMP_HEADWALL`` or set it on the barrel.
+    Ellipses require an explicit treatment and orientation.
+
+    References
+    ----------
+    FHWA HDS-5 (2012), Appendix A, equations A.1-A.3 and Tables A.1 and A.2.
+    See also section 3.5.2, p. 3.39, for the laboratory range.
     """
+    # The solver package exports the barrel solver, which imports this module.
+    from ..solver.resolvers import resolve_inlet_coefficients  # noqa: PLC0415
+    from ..solver.treatments import treatment_warnings  # noqa: PLC0415
+
+    coeffs = resolve_inlet_coefficients(barrel, override=coefficients).coefficients
+    warnings = treatment_warnings(barrel.material, coeffs, barrel.entrance_loss_coefficient)
+    return calculate_resolved_inlet(barrel, discharge, coeffs, g, warnings)
+
+
+def calculate_resolved_inlet(
+    barrel: CulvertBarrel,
+    discharge: float,
+    coeffs: InletCoefficients,
+    g: float,
+    warnings: tuple[HydraulicWarning, ...] = (),
+) -> InletControlResult:
+    """Evaluate already resolved coefficients without reapplying barrel defaults."""
     q: float = finite(discharge, "discharge")
     if q < 0:
         msg = "discharge must be nonnegative."
@@ -157,9 +161,6 @@ def calculate_inlet_control_headwater(
     if accel <= 0:
         msg = "g must be strictly positive."
         raise InvalidInputError(msg)
-
-    coeffs: InletCoefficients = coefficients or barrel.inlet_coefficients or _default_coefficients_for_barrel(barrel)
-    _validate_coefficient_shape(barrel, coeffs)
 
     rise: float = barrel.geometry.rise
     area: float = barrel.geometry.area_full
@@ -177,6 +178,7 @@ def calculate_inlet_control_headwater(
             headwater_ratio=0.0,
             critical_depth=0.0,
             specific_energy=0.0,
+            warnings=warnings,
         )
 
     # 1. Unsubmerged weir flow (q* <= 3.5)
@@ -243,5 +245,5 @@ def calculate_inlet_control_headwater(
         headwater_ratio=hwi_d,
         critical_depth=yc_val,
         specific_energy=ec_val,
-        warnings=_high_head_warnings(hwi_d),
+        warnings=warnings + _high_head_warnings(hwi_d),
     )

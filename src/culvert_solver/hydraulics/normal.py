@@ -12,10 +12,11 @@ from ..geometry.circular import CircularGeometry
 from ..geometry.elliptical import HorizontalEllipseGeometry, VerticalEllipseGeometry
 from ..geometry.hy8_oval import Hy8ConcreteOvalGeometry, hy8_oval_max_conveyance_depth
 from ..numerical.roots import RootResult, solve_brent
-from ..numerical.tolerances import RootTolerances
+from ..numerical.tolerances import (
+    HYDRAULIC_DEPTH_TOLERANCES,
+    RootTolerances,
+)
 from .primitives import froude_number
-
-_DEFAULT_NORMAL_TOLERANCES = RootTolerances(x_abs=1e-7, x_rel=1e-9)
 
 # Fraction of diameter where circular Manning conveyance reaches its maximum
 _CIRCULAR_MAX_CONVEYANCE_DEPTH_RATIO: float = 0.9381796
@@ -96,12 +97,45 @@ def calculate_normal_depth(
     roughness: float,
     *,
     g: float = GRAVITATIONAL_ACCELERATION,
-    tolerances: RootTolerances = _DEFAULT_NORMAL_TOLERANCES,
+    tolerances: RootTolerances = HYDRAULIC_DEPTH_TOLERANCES,
 ) -> NormalDepthResult:
-    """Compute the uniform flow normal depth satisfying Manning's equation.
+    """Compute normal depth for uniform flow in a barrel.
 
-    For circular and elliptical closed conduits, solves strictly on the stable
-    monotonically increasing conveyance branch, avoiding the non-monotone crown region.
+    Parameters
+    ----------
+    geometry : CrossSectionGeometry
+        Internal barrel section with dimensions in metres.
+    discharge : float
+        Nonnegative flow through one barrel (m³/s).
+    slope : float
+        Bed gradient (m/m), positive for flowing water and nonnegative at zero flow.
+    roughness : float
+        Positive Manning n (s/m^(1/3)).
+    g : float, optional
+        Positive gravitational acceleration (m/s²).
+    tolerances : RootTolerances, optional
+        Stopping criteria for the bracketed depth solve (m).
+
+    Returns
+    -------
+    NormalDepthResult
+        Depth (m), velocity (m/s), section factor (m^(8/3)), full-section
+        and capacity flags and available root evidence.
+
+    Raises
+    ------
+    InvalidInputError
+        Flow or slope is negative, positive flow has zero slope, or roughness
+        or gravity is nonpositive.
+    ConvergenceError
+        The bracketed depth solve fails.
+
+    Notes
+    -----
+    Circular and elliptical sections attain maximum conveyance below
+    the crown. The solver uses the increasing branch. If capacity is
+    exceeded the reported depth is the rise and `capacity_exceeded` is
+    true. A separate control calculation must determine pressurisation.
     """
     q: float = finite(discharge, "discharge")
     if q < 0:

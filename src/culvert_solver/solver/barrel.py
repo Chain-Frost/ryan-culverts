@@ -107,38 +107,48 @@ def solve_barrel_hydraulics(
     configuration: SolverConfiguration | None = None,
     g: float = GRAVITATIONAL_ACCELERATION,
 ) -> BarrelHydraulicResult:
-    """Solve the currently supported provisional single-barrel regimes.
+    """Solve the provisional hydraulic regimes for one barrel.
 
     Parameters
     ----------
     barrel : CulvertBarrel
-        Culvert barrel domain model.
+        Prismatic barrel with inlet and outlet inverts on the common datum (m).
     discharge : float
-        Discharge Q (m³/s), strictly positive.
+        Positive flow through one barrel (m³/s).
     tailwater : TailwaterInput
-        Absolute tailwater elevation (m) or a boundary resolved at this barrel discharge.
-    inlet_coefficients : InletCoefficients | None, optional
-        Empirical inlet control coefficients.
-    entrance_loss_coefficient : float | EntranceLossCoefficient | None, optional
-        Entrance loss coefficient Ke for outlet control.
-    entrance_loss_source : SourceReference | None, optional
-        Provenance for a numeric entrance-loss override.
-    configuration : SolverConfiguration | None, optional
-        Injectable project defaults used only when explicit and barrel values are absent.
-    g : float, default=GRAVITATIONAL_ACCELERATION
-        Gravitational acceleration (m/s²).
+        Absolute downstream stage (m) or a boundary evaluated at barrel discharge.
+    inlet_coefficients : InletCoefficients, optional
+        Inlet constants for this geometry and treatment, overriding the barrel selection.
+    entrance_loss_coefficient : float | EntranceLossCoefficient, optional
+        Nonnegative entrance loss factor Ke (dimensionless) for outlet control.
+    entrance_loss_source : SourceReference, optional
+        Provenance for a numeric entrance loss override only.
+    configuration : SolverConfiguration, optional
+        Project defaults used after explicit and barrel-specific selections.
+    g : float, optional
+        Positive gravitational acceleration (m/s²).
 
-    Returns:
+    Returns
     -------
     BarrelHydraulicResult
-        Hydraulic result including the selected regime, headwater, outlet velocity,
-        and a typed longitudinal HGL/EGL profile where the hydraulic path is resolved.
+        Governing control, headwater elevation (m), depth above the inlet
+        invert (m), outlet velocity (m/s) and boundary provenance. Resolved
+        paths include a longitudinal hydraulic and energy grade profile.
 
-    Notes:
+    Raises
+    ------
+    InvalidInputError
+        Flow or gravity is nonpositive, the boundary is invalid or the selected
+        coefficients are unavailable or inapplicable.
+    ConvergenceError
+        A required hydraulic root cannot be resolved.
+
+    Notes
     -----
-    Supported outlet-control profile paths include S1/S2 profiles, hydraulic jumps, and
-    selected mixed free-surface/full-flow states. Unsupported or unresolved transitions
-    remain explicit in the result warnings.
+    Use the selected regime and warnings together. The solver supports
+    S1 and S2 profiles, hydraulic jumps and selected mixed free-surface and
+    full-flow paths. An unresolved transition can still yield a forward
+    headwater estimate. Avoid inferring capacity across that interval.
     """
     q: float = finite(discharge, "discharge")
     if q <= 0.0:

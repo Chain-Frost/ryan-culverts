@@ -133,7 +133,7 @@ def cases() -> tuple[Case, ...]:
 
 
 def hy8_crossing(case: Case) -> Hy8Crossing:
-    """Author HY-8 inputs using only the supported adapter API."""
+    """Create HY-8 inputs using only the supported adapter API."""
     points = PROFILES[case.profile]
     crossing = Hy8Crossing(
         name=case.case_id,

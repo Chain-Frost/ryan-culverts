@@ -76,6 +76,7 @@ class InletSelectionBasis(StrEnum):
 
     USER_OVERRIDE = "user_override"
     BARREL_ATTACHED = "barrel_attached"
+    MATCHED_TREATMENT = "matched_treatment"
     GEOMETRY_MATERIAL_DEFAULT = "geometry_material_default"
 
 
@@ -84,6 +85,7 @@ class EntranceLossSelectionBasis(StrEnum):
 
     USER_OVERRIDE = "user_override"
     BARREL_ATTACHED = "barrel_attached"
+    MATCHED_TREATMENT = "matched_treatment"
     GEOMETRY_DEFAULT = "geometry_default"
 
 
@@ -97,6 +99,7 @@ class ExitLossSelectionBasis(StrEnum):
 class HydraulicWarningCode(StrEnum):
     """Stable codes for supported calculations that retain a documented limitation."""
 
+    ENTRANCE_TREATMENT_CONFLICT = "entrance_treatment_conflict"
     INLET_CONTROL_HIGH_HEAD_EXTENSION = "inlet_control_high_head_extension"
     INLET_CONTROL_EXTREME_HEADWATER = "inlet_control_extreme_headwater"
     INLET_OUTLET_DEPTH_APPROXIMATION = "inlet_outlet_depth_approximation"

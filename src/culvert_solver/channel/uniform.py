@@ -8,10 +8,11 @@ from ..constants import GRAVITATIONAL_ACCELERATION
 from ..exceptions import ConvergenceError, InvalidInputError
 from ..hydraulics.primitives import cross_section_velocity, froude_number, manning_discharge
 from ..numerical.roots import RootResult, solve_brent
-from ..numerical.tolerances import RootTolerances
+from ..numerical.tolerances import (
+    HYDRAULIC_DEPTH_TOLERANCES,
+    RootTolerances,
+)
 from .geometry import OpenChannelSection, hydraulic_radius
-
-_DEFAULT_CHANNEL_NORMAL_TOLERANCES = RootTolerances(x_abs=1e-7, x_rel=1e-9)
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,12 +40,50 @@ def calculate_channel_normal_depth(
     g: float = GRAVITATIONAL_ACCELERATION,
     initial_upper_depth: float = 1.0,
     max_bracket_expansions: int = 60,
-    tolerances: RootTolerances = _DEFAULT_CHANNEL_NORMAL_TOLERANCES,
+    tolerances: RootTolerances = HYDRAULIC_DEPTH_TOLERANCES,
 ) -> ChannelNormalDepthResult:
     """Solve Manning normal depth for a prismatic open channel.
 
-    ``friction_slope`` is the Manning energy slope. A representative bed slope
-    is commonly used only under the uniform-flow assumption.
+    Parameters
+    ----------
+    section : OpenChannelSection
+        Receiving channel geometry in SI units.
+    discharge : float
+        Nonnegative channel discharge (m³/s).
+    friction_slope : float
+        Energy slope (m/m), positive for flowing water and nonnegative for zero flow.
+    roughness : float
+        Positive Manning n (s/m^(1/3)).
+    g : float, optional
+        Positive gravitational acceleration (m/s²).
+    initial_upper_depth : float, optional
+        Positive starting upper bound for depth (m).
+    max_bracket_expansions : int, optional
+        Positive limit on doublings of the upper depth bound.
+    tolerances : RootTolerances, optional
+        Stopping criteria for the depth root (m) and flow residual (m³/s).
+
+    Returns
+    -------
+    ChannelNormalDepthResult
+        Normal depth above the channel bed (m), conveyance (m³/s) and root
+        evidence. Zero discharge gives zero depth without iteration.
+
+    Raises
+    ------
+    InvalidInputError
+        Inputs are outside the specified domain.
+    ConvergenceError
+        The flow cannot be bracketed or the depth root fails to converge.
+
+    Notes
+    -----
+    Bed slope approximates energy slope under uniform flow. Add the channel
+    invert elevation to convert depth into a downstream stage.
+
+    References
+    ----------
+    FHWA HDS-5 (2012), section 1.4.4, normal-depth boundary assumption.
     """
     if not isinstance(section, OpenChannelSection):  # pyright: ignore[reportUnnecessaryIsInstance]
         msg = "section must satisfy the OpenChannelSection protocol."

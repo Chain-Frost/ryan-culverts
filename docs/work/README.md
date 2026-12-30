@@ -15,6 +15,101 @@ migrated task by editing a legacy CS `Owner` field, and do not infer current iss
 from a CS table entry. If an issue links to a CS section, treat that section as background
 context unless the issue explicitly says otherwise.
 
+## Hydraulic defaults and entrance selection
+
+[Issue #75](https://github.com/Chain-Frost/ryan-culverts/issues/75), RC-D1 through
+RC-D7. Owner at handoff is Unassigned. See the
+[entrance selection rules](../api/inputs.md#selecting-a-physical-entrance).
+The standalone and barrel calculations share the inlet resolver. The four
+depth calculations share the same absolute and relative tolerances as before.
+
+All 862 tests passed on Linux Python 3.12.16, including the 36 geometry
+and material combinations and the 20 retained standard matrix replays.
+Independent review reproduced 168 default solves against `a031467` with
+identical heads, controls, regimes and warnings. For a 1 m CSP with
+1.5 m³/s flow, the headwall-only example reduced the outlet-controlled
+stage by 0.07439 m, matching the change in entrance loss computed from
+the velocity head. Explicitly paired headwall results agreed.
+
+Ruff lint and format, Pyright, Markdown lint, strict MkDocs, whitespace,
+wheel verification and isolated installation smoke checks passed. The
+local AnyIO plugin emitted a pytest deprecation warning. No new native
+HY-8 comparison was run. Retained reference data were unchanged.
+
+## Circular CSP inlet default
+
+[Issue #73](https://github.com/Chain-Frost/ryan-culverts/issues/73).
+Owner at handoff is Unassigned. The [standalone calculation](../api/methods.md)
+now uses the projecting inlet adopted in #30. Four new cases failed before
+the fix. They check agreement with the barrel solver and explicit projecting
+coefficients across three flow regimes, plus headwall override precedence.
+
+On Linux CPython 3.12.16, 94 resolver, inlet and regime tests and all 788
+suite cases passed. Ruff lint and formatting, Pyright, Markdown lint, strict
+MkDocs, Git whitespace, wheel verification and isolated installed-wheel smoke
+checks passed. The installed wheel reproduced all three inlet comparisons.
+No native HY-8 comparison was run or retained data changed.
+
+## Hydraulic API documentation pilot
+
+[Issue #71](https://github.com/Chain-Frost/ryan-culverts/issues/71).
+Owner at review handoff is Unassigned. The pilot uses the existing pytest
+runs. The [platform change](https://github.com/Chain-Frost/ryan-culverts/issues/70)
+remains separate.
+
+Starting from the 217 exports and the [API reference](../api.md), the review
+covered all 12 [solver entries](../api/solvers.md) in `solver/barrel`, `group`,
+`crossing`, `rating_curve`, `regime` and `models/tailwater`. Supporting contracts
+cover barrel, group, crossing and result models, solver configuration and
+resolvers, channel uniform flow, critical and normal depths, inlet and outlet
+control, direct-step profiles and roadway overtopping. See the
+[hydraulic methods](../api/methods.md) for source and applicability links.
+
+Ruff checks NumPy style. The explicit list in `tests/test_hydraulic_docstrings.py`
+limits numpydoc to eight public functions and PR01, PR02, PR03 and RT03.
+With numpydoc 1.11.0, three functions lacked documented parameters and five
+had malformed headings that appeared as unknown parameters. All eight now
+pass. Temporary mutations of the tailwater docstring triggered each rule,
+including a missing keyword-only argument. Removing the entire return section
+escaped RT03. Retain the narrow pilot and review return semantics, units,
+empirical applicability and generated constructors manually.
+
+Local reproduction with the development extra on Linux CPython 3.12.16
+
+```sh
+python -m pytest -q tests/test_hydraulic_docstrings.py tests/test_public_api.py tests/test_tailwater*.py tests/test_inverse_tailwater.py tests/test_inlet_control.py tests/test_outlet_control.py tests/test_regime.py tests/test_crossing*.py tests/test_rating*.py src/culvert_solver/models/tailwater.py
+python -m pytest --doctest-modules -q src/culvert_solver/models/tailwater.py
+python -m pytest --durations=10
+python -m ruff check .
+python -m ruff format --check .
+python -m pyright
+python -m pymarkdown -d MD013 scan -r README.md docs AGENTS.md
+python -m mkdocs build --strict
+python scripts/build_package.py --no-bump
+python scripts/verify_wheel.py
+git diff --check
+```
+
+All 156 focused and 784 full-suite cases passed, including the single
+tailwater doctest. The local AnyIO pytest plugin emitted one deprecation
+warning. Lint, formatting, typing, Markdown, strict site, wheel, isolated
+installation smoke and whitespace checks passed. Rendered parameter names
+and return descriptions were checked against 12 solver and 26 method
+signatures. All 62 source and 15 script syntax trees matched `e870b05` after
+removing docstrings. No native HY-8 comparison was run.
+
+## Synthetic culvert sizing example
+
+DOC12, [issue #68](https://github.com/Chain-Frost/ryan-culverts/issues/68).
+Owner at handoff is Unassigned. The [worked example](../culvert-sizing-example.md)
+screens three circular concrete pipe diameters and compares the 1.20 m trial with the
+retained HY-8 8.0.1.2 case. The example exercises one discharge and tailwater pair.
+
+On Linux CPython 3.12.16, all 775 tests passed, including five example regressions.
+The example ran successfully. Ruff lint and format, Pyright with the development
+interpreter, Markdown lint, strict MkDocs, Git whitespace, wheel build and isolated
+installed-wheel smoke checks passed. The captured reference was used as stored.
+
 ## HY-8 concrete oval catalogue reproducibility
 
 RCX-C, related to [issue #3](https://github.com/Chain-Frost/ryan-culverts/issues/3).

@@ -63,6 +63,7 @@ nav:
   - Home: index.md
   - User guide:
       - Packaging and installation: packaging.md
+      - Culvert sizing example: culvert-sizing-example.md
       - PyPI publishing: pypi_publishing.md
       - Automatic releases: AUTO_PYPI_RELEASES.md
       - Public API policy: public_api.md

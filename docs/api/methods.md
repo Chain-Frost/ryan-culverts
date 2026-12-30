@@ -3,6 +3,27 @@
 Lower-level public calculations for applications that need to assemble or inspect a
 hydraulic workflow explicitly. All dimensions and hydraulic values use SI units.
 
+The [computational basis](../computational_basis.md) records the adopted
+[FHWA HDS-5](https://www.fhwa.dot.gov/engineering/hydraulics/pubs/12026/hif12026.pdf)
+equations, project extensions and validation limits.
+
+- For [inlet control](../computational_basis.md#empirical-relationships-and-transition-policy),
+  match the entrance geometry to the chart, scale and equation form before using
+  Appendix A. The [modern box fit](../research/fhwa_box_inlets.md) uses a different
+  discharge parameter and a narrower headwater range.
+- For [outlet control](../computational_basis.md#outlet-losses-and-profile-requirements),
+  use a resolved downstream elevation. Check the velocity assumption behind the
+  exit loss and the selected profile before adopting a full-flow candidate.
+
+For circular corrugated steel pipe (CSP), the standalone inlet calculation
+and the [configured solver](inputs.md#selecting-a-physical-entrance) both default
+to a projecting inlet (Chart 2, Scale 3). To reproduce the former standalone
+headwall default (Chart 2, Scale 1), pass `coefficients=CIRCULAR_CMP_HEADWALL`
+to `calculate_inlet_control_headwater` or set `inlet_coefficients` on the
+barrel. An explicit function argument takes precedence over the barrel setting.
+A standard typed loss on the barrel can also identify the inlet when both
+inlet arguments are absent. A numeric loss alone cannot identify an inlet.
+
 ::: culvert_solver
     options:
       members:

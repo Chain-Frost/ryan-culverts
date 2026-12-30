@@ -9,19 +9,16 @@ The precedence is:
 
 1. An explicit user value passed to the resolver.
 2. A value already attached to the ``CulvertBarrel``.
-3. A library default inferred from barrel geometry and material.
-4. An explicit error when no applicable default exists.
+3. A matched standard companion treatment, when available.
+4. A library default inferred from barrel geometry and material.
+5. An explicit error when no applicable default exists.
 """
 
 from dataclasses import dataclass
 
 from .._validation import finite
 from ..exceptions import InvalidInputError
-from ..geometry.circular import CircularGeometry
-from ..geometry.elliptical import HorizontalEllipseGeometry, VerticalEllipseGeometry
-from ..geometry.filleted_rectangular import FilletedRectangularGeometry
-from ..geometry.hy8_oval import Hy8ConcreteOvalGeometry
-from ..geometry.rectangular import RectangularGeometry
+from ..geometry.family import geometry_family
 from ..inlet_control.coefficients import InletCoefficients
 from ..models.barrel import CulvertBarrel
 from ..models.enums import EntranceLossSelectionBasis, GeometryShape, InletSelectionBasis
@@ -37,6 +34,7 @@ from ..outlet_control.losses import (
 )
 from ..references.models import SourceReference
 from .config import DEFAULT_SOLVER_CONFIGURATION, SolverConfiguration
+from .treatments import Treatment, treatment_for
 
 # ---------------------------------------------------------------------------
 # Inlet-control coefficient selection
@@ -59,16 +57,7 @@ class InletCoefficientSelection:
 
 def _validate_inlet_shape(barrel: CulvertBarrel, coefficients: InletCoefficients) -> None:
     """Reject inlet coefficients for a different geometry family."""
-    if isinstance(barrel.geometry, CircularGeometry):
-        barrel_shape = GeometryShape.CIRCULAR
-    elif isinstance(barrel.geometry, (HorizontalEllipseGeometry, Hy8ConcreteOvalGeometry)):
-        barrel_shape = GeometryShape.HORIZONTAL_ELLIPSE
-    elif isinstance(barrel.geometry, VerticalEllipseGeometry):
-        barrel_shape = GeometryShape.VERTICAL_ELLIPSE
-    elif isinstance(barrel.geometry, (RectangularGeometry, FilletedRectangularGeometry)):
-        barrel_shape = GeometryShape.RECTANGULAR
-    else:
-        barrel_shape = GeometryShape.ANY
+    barrel_shape = geometry_family(barrel.geometry)
     if coefficients.shape not in (GeometryShape.ANY, barrel_shape):
         msg = (
             f"Inlet coefficients for {coefficients.shape.value!r} geometry cannot be used "
@@ -80,83 +69,90 @@ def _validate_inlet_shape(barrel: CulvertBarrel, coefficients: InletCoefficients
         raise InvalidInputError(msg)
 
 
-def _default_inlet_coefficients(barrel: CulvertBarrel, config: SolverConfiguration) -> InletCoefficients:
-    """Select standard default inlet coefficients from geometry and material."""
-    if isinstance(barrel.geometry, CircularGeometry):
+def _defaults(
+    barrel: CulvertBarrel, config: SolverConfiguration, *, for_inlet: bool
+) -> tuple[InletCoefficients, EntranceLossCoefficient]:
+    """Select both project defaults from one geometry/material classification."""
+    shape = geometry_family(barrel.geometry)
+    if shape is GeometryShape.CIRCULAR:
         if barrel.material == CORRUGATED_STEEL:
-            return config.default_circular_cmp_inlet
-        if barrel.material in {CONCRETE, CONCRETE_PIPE}:
-            return config.default_circular_concrete_inlet
-        msg = (
-            "No default inlet coefficients exist for this circular barrel material; "
-            "provide inlet_coefficients explicitly."
-        )
-        raise InvalidInputError(msg)
-    if isinstance(barrel.geometry, (HorizontalEllipseGeometry, VerticalEllipseGeometry, Hy8ConcreteOvalGeometry)):
-        msg = (
-            "Elliptical inlet treatment is ambiguous from geometry and material alone; "
-            "provide inlet_coefficients explicitly."
-        )
-        raise InvalidInputError(msg)
-    if isinstance(barrel.geometry, (RectangularGeometry, FilletedRectangularGeometry)):
-        if barrel.material in {CONCRETE, CONCRETE_BOX}:
-            return config.default_rectangular_inlet
-        msg = (
-            "No default inlet coefficients exist for this rectangular barrel material; "
-            "provide inlet_coefficients explicitly."
-        )
-        raise InvalidInputError(msg)
-    msg = "No default inlet coefficients exist for this geometry; provide them explicitly."
+            return config.default_circular_cmp_inlet, config.default_circular_cmp_loss
+        if barrel.material in (CONCRETE, CONCRETE_PIPE):
+            return config.default_circular_concrete_inlet, config.default_circular_concrete_loss
+    if shape is GeometryShape.RECTANGULAR and barrel.material in (CONCRETE, CONCRETE_BOX):
+        return config.default_rectangular_inlet, config.default_rectangular_loss
+
+    field = "inlet_coefficients" if for_inlet else "entrance_loss_coefficient"
+    if shape in (GeometryShape.HORIZONTAL_ELLIPSE, GeometryShape.VERTICAL_ELLIPSE):
+        treatment = "inlet" if for_inlet else "entrance"
+        msg = f"Elliptical {treatment} treatment is ambiguous from geometry and material alone; provide {field} explicitly."
+    else:
+        missing = "inlet coefficients exist" if for_inlet else "entrance-loss coefficient exists"
+        msg = f"No default {missing} for this geometry and material; provide {field} explicitly."
     raise InvalidInputError(msg)
+
+
+def _matched_treatment(
+    barrel: CulvertBarrel, companion: InletCoefficients | EntranceLossCoefficient | float | None
+) -> Treatment | None:
+    """Require compatible material and geometry before inferring a companion."""
+    pair = treatment_for(companion)
+    if pair is None or barrel.material not in pair.materials or pair.inlet.shape != geometry_family(barrel.geometry):
+        return None
+    return pair
 
 
 def resolve_inlet_coefficients(
     barrel: CulvertBarrel,
     *,
     override: InletCoefficients | None = None,
+    entrance_loss_override: EntranceLossCoefficient | float | None = None,
     configuration: SolverConfiguration | None = None,
 ) -> InletCoefficientSelection:
-    """Resolve inlet-control coefficients using override > barrel > geometry/material default.
+    """Resolve inlet-control coefficients using override > barrel > matched treatment > default.
 
     Parameters
     ----------
     barrel : CulvertBarrel
         Culvert barrel domain model.
     override : InletCoefficients | None, optional
-        Explicit user-supplied coefficient set. Always wins when provided.
+        Explicit user-supplied coefficient set. Subject to shape and material checks.
+    entrance_loss_override : EntranceLossCoefficient or float, optional
+        Companion loss override. Only a matching standard record can identify an inlet.
     configuration : SolverConfiguration | None, optional
         Project configuration supplying defaults. Uses library defaults if None.
 
-    Returns:
+    Returns
     -------
     InletCoefficientSelection
         Resolved coefficients with selection basis and source provenance.
+
+    Raises
+    ------
+    InvalidInputError
+        The requested treatment is incompatible or no applicable default exists.
+
+    References
+    ----------
+    FHWA HDS-5 (2012), Tables A.1 and A.2 for conventional and elliptical inlets.
     """
-    config = configuration if configuration is not None else DEFAULT_SOLVER_CONFIGURATION
-
     if override is not None:
-        _validate_inlet_shape(barrel, override)
-        return InletCoefficientSelection(
-            coefficients=override,
-            basis=InletSelectionBasis.USER_OVERRIDE,
-            source=override.reference,
-        )
-
-    if barrel.inlet_coefficients is not None:
-        _validate_inlet_shape(barrel, barrel.inlet_coefficients)
-        return InletCoefficientSelection(
-            coefficients=barrel.inlet_coefficients,
-            basis=InletSelectionBasis.BARREL_ATTACHED,
-            source=barrel.inlet_coefficients.reference,
-        )
-
-    default = _default_inlet_coefficients(barrel, config)
-    _validate_inlet_shape(barrel, default)
-    return InletCoefficientSelection(
-        coefficients=default,
-        basis=InletSelectionBasis.GEOMETRY_MATERIAL_DEFAULT,
-        source=default.reference,
-    )
+        selected = override
+        basis = InletSelectionBasis.USER_OVERRIDE
+    elif barrel.inlet_coefficients is not None:
+        selected = barrel.inlet_coefficients
+        basis = InletSelectionBasis.BARREL_ATTACHED
+    else:
+        loss = entrance_loss_override if entrance_loss_override is not None else barrel.entrance_loss_coefficient
+        pair = _matched_treatment(barrel, loss)
+        if pair is not None:
+            selected = pair.inlet
+            basis = InletSelectionBasis.MATCHED_TREATMENT
+        else:
+            selected, _ = _defaults(barrel, configuration or DEFAULT_SOLVER_CONFIGURATION, for_inlet=True)
+            basis = InletSelectionBasis.GEOMETRY_MATERIAL_DEFAULT
+    _validate_inlet_shape(barrel, selected)
+    return InletCoefficientSelection(selected, basis, selected.reference)
 
 
 # ---------------------------------------------------------------------------
@@ -198,126 +194,80 @@ def resolve_entrance_loss_coefficient(
     *,
     override: float | EntranceLossCoefficient | None = None,
     override_source: SourceReference | None = None,
+    inlet_override: InletCoefficients | None = None,
     configuration: SolverConfiguration | None = None,
 ) -> EntranceLossSelection:
-    """Resolve entrance-loss coefficient using override > barrel > geometry default.
+    """Resolve entrance-loss coefficient using override > barrel > matched treatment > default.
 
     Parameters
     ----------
     barrel : CulvertBarrel
         Culvert barrel domain model.
     override : float | EntranceLossCoefficient | None, optional
-        Explicit user-supplied Ke value or typed coefficient. Always wins.
+        Explicit user-supplied Ke value or typed coefficient. Ke is dimensionless and nonnegative.
     override_source : SourceReference | None, optional
         Source provenance for a numeric override. Only valid with a numeric override.
+    inlet_override : InletCoefficients, optional
+        Companion inlet override. Only a matching standard record can identify a loss.
     configuration : SolverConfiguration | None, optional
         Project configuration supplying defaults. Uses library defaults if None.
 
-    Returns:
+    Returns
     -------
     EntranceLossSelection
         Resolved Ke with selection basis and source provenance.
+
+    Raises
+    ------
+    InvalidInputError
+        The factor or its source is invalid, the treatment is incompatible or
+        no applicable default exists.
+
+    References
+    ----------
+    FHWA HDS-5 (2012), Table C.2 for entrance losses.
     """
-    config: SolverConfiguration = configuration if configuration is not None else DEFAULT_SOLVER_CONFIGURATION
-    # 1. Explicit user override
-    if override is not None:
-        if isinstance(override, EntranceLossCoefficient):
-            if override_source is not None:
-                msg = (
-                    "override_source is not used when override is an EntranceLossCoefficient "
-                    "(it carries its own reference)."
-                )
-                raise InvalidInputError(msg)
-            validate_entrance_loss_shape(barrel, override)
-            return EntranceLossSelection(
-                ke=override.ke,
-                name=override.name,
-                basis=EntranceLossSelectionBasis.USER_OVERRIDE,
-                source=override.reference,
-                shape=override.shape,
-            )
-        ke_val: float = finite(override, "override")
-        if ke_val < 0:
-            msg = "entrance_loss_coefficient must be nonnegative."
-            raise InvalidInputError(msg)
-        return EntranceLossSelection(
-            ke=ke_val,
-            name="User-specified Ke",
-            basis=EntranceLossSelectionBasis.USER_OVERRIDE,
-            source=override_source,
-            shape=GeometryShape.ANY,
-        )
-
-    if override_source is not None:
-        msg = "override_source requires an override value."
-        raise InvalidInputError(msg)
-
-    # 2. Barrel-attached coefficient
-    barrel_ke: EntranceLossCoefficient | float | None = barrel.entrance_loss_coefficient
-    if barrel_ke is not None:
-        if isinstance(barrel_ke, EntranceLossCoefficient):
-            validate_entrance_loss_shape(barrel, barrel_ke)
-            return EntranceLossSelection(
-                ke=barrel_ke.ke,
-                name=barrel_ke.name,
-                basis=EntranceLossSelectionBasis.BARREL_ATTACHED,
-                source=barrel_ke.reference,
-                shape=barrel_ke.shape,
-            )
-        # Numeric value attached to barrel
-        return EntranceLossSelection(
-            ke=float(barrel_ke),
-            name="Barrel-attached Ke",
-            basis=EntranceLossSelectionBasis.BARREL_ATTACHED,
-            source=None,
-            shape=GeometryShape.ANY,
-        )
-
-    default_coeff = _default_entrance_loss_coefficient(barrel, config)
-
-    validate_entrance_loss_shape(barrel, default_coeff)
-    return EntranceLossSelection(
-        ke=default_coeff.ke,
-        name=default_coeff.name,
-        basis=EntranceLossSelectionBasis.GEOMETRY_DEFAULT,
-        source=default_coeff.reference,
-        shape=default_coeff.shape,
-    )
+    selection, _ = resolve_loss_record(barrel, override, override_source, inlet_override, configuration)
+    return selection
 
 
-def _default_entrance_loss_coefficient(
+def resolve_loss_record(
     barrel: CulvertBarrel,
-    config: SolverConfiguration,
-) -> EntranceLossCoefficient:
-    """Select a source-bearing default for the explicit geometry and material."""
-    # 3. Geometry/material-based library default
-    if isinstance(barrel.geometry, CircularGeometry):
-        if barrel.material == CORRUGATED_STEEL:
-            default_coeff: EntranceLossCoefficient = config.default_circular_cmp_loss
-        elif barrel.material in {CONCRETE, CONCRETE_PIPE}:
-            default_coeff = config.default_circular_concrete_loss
-        else:
-            msg = (
-                "No default entrance-loss coefficient exists for this circular barrel material; provide one explicitly."
-            )
+    override: float | EntranceLossCoefficient | None,
+    override_source: SourceReference | None,
+    inlet_override: InletCoefficients | None,
+    configuration: SolverConfiguration | None,
+) -> tuple[EntranceLossSelection, EntranceLossCoefficient | None]:
+    """Keep the typed record for treatment checks without changing inventory parameter keys."""
+    if override_source is not None:
+        if override is None:
+            msg = "override_source requires an override value."
             raise InvalidInputError(msg)
-    elif isinstance(barrel.geometry, (HorizontalEllipseGeometry, VerticalEllipseGeometry, Hy8ConcreteOvalGeometry)):
-        msg = (
-            "Elliptical entrance treatment is ambiguous from geometry and material alone; "
-            "provide entrance_loss_coefficient explicitly."
-        )
-        raise InvalidInputError(msg)
-    elif isinstance(barrel.geometry, (RectangularGeometry, FilletedRectangularGeometry)):
-        if barrel.material in {CONCRETE, CONCRETE_BOX}:
-            default_coeff = config.default_rectangular_loss
-        else:
-            msg = (
-                "No default entrance-loss coefficient exists for this rectangular barrel "
-                "material; provide one explicitly."
-            )
+        if isinstance(override, EntranceLossCoefficient):
+            msg = "override_source is not used when override is an EntranceLossCoefficient (it carries its own reference)."
             raise InvalidInputError(msg)
-    else:
-        msg = "No default entrance-loss coefficient exists for this geometry; provide one explicitly."
-        raise InvalidInputError(msg)
 
-    return default_coeff
+    if override is not None:
+        selected = override
+        basis = EntranceLossSelectionBasis.USER_OVERRIDE
+    elif barrel.entrance_loss_coefficient is not None:
+        selected = barrel.entrance_loss_coefficient
+        basis = EntranceLossSelectionBasis.BARREL_ATTACHED
+    else:
+        pair = _matched_treatment(barrel, inlet_override if inlet_override is not None else barrel.inlet_coefficients)
+        if pair is not None:
+            selected = pair.loss
+            basis = EntranceLossSelectionBasis.MATCHED_TREATMENT
+        else:
+            _, selected = _defaults(barrel, configuration or DEFAULT_SOLVER_CONFIGURATION, for_inlet=False)
+            basis = EntranceLossSelectionBasis.GEOMETRY_DEFAULT
+
+    if isinstance(selected, EntranceLossCoefficient):
+        validate_entrance_loss_shape(barrel, selected)
+        return EntranceLossSelection(selected.ke, selected.name, basis, selected.reference, selected.shape), selected
+    ke = finite(selected, "override" if override is not None else "entrance_loss_coefficient")
+    if ke < 0:
+        msg = "entrance_loss_coefficient must be nonnegative."
+        raise InvalidInputError(msg)
+    name = "User-specified Ke" if override is not None else "Barrel-attached Ke"
+    return EntranceLossSelection(ke, name, basis, override_source, GeometryShape.ANY), None

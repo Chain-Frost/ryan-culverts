@@ -56,13 +56,47 @@ When inlet-control coefficients and entrance-loss coefficients are omitted, the 
 solver configuration resolves the following common physical arrangements from geometry and
 material:
 
-| Geometry/material | Default arrangement | Entrance loss |
-| --- | --- | ---: |
-| Circular `CORRUGATED_STEEL` | CSP projecting from fill | `Ke = 0.9` |
-| Circular `CONCRETE_PIPE` | Square-edge headwall or headwall with wingwalls | `Ke = 0.5` |
-| Rectangular `CONCRETE_BOX` | Square top edge with 30–75° flared wingwalls, including 45° | `Ke = 0.4` |
+<!-- generated-standard-culvert-defaults -->
 
-Explicit barrel or resolver values override these defaults. For CSP roughness, an explicit
+Generic `CONCRETE` selects the pipe or box arrangement by geometry. Boxes
+with corner fillets use the same defaults as rectangular boxes.
+
+### Selecting a physical entrance
+
+A function argument takes precedence over the corresponding barrel value.
+If one field is missing, the solver first looks for a matching standard
+record in FHWA HDS-5 Tables A.1 and C.2. It uses the configured default
+when no applicable match exists. The standalone inlet calculation uses
+the same resolver with the library configuration.
+
+The supported pairs are projecting, headwall and mitered CSP, square-edge
+and groove-end concrete pipe with a headwall, and concrete boxes with
+parallel or 30–75° flared wingwalls. Both directions use the complete
+catalogue record. Numeric loss factors, including zero, and custom records
+remain independent. Supply both values for nonstandard treatments.
+
+For example, specifying only `CIRCULAR_CMP_HEADWALL` on a circular CSP
+now selects `PIPE_CMP_LOSS_HEADWALL` with `Ke = 0.5`. Earlier versions
+used the projecting loss of `0.9` in this case. Conversely, the typed
+headwall loss selects the headwall inlet. A numeric `0.5` alone leaves
+the projecting inlet in place. Inspect `matched_treatment` in the inferred
+selection's basis and its source reference to audit the choice.
+
+`SolverConfiguration(default_circular_cmp_inlet=CIRCULAR_CMP_HEADWALL)`
+sets the project default pair. Solves using those defaults report their
+geometry-based selection basis. A configuration stores both fields.
+When using `dataclasses.replace`, change both fields together because
+it passes through the previous value of every unchanged field.
+
+Explicit records remain in effect if they disagree. Check the
+`entrance_treatment_conflict` advisory on the hydraulic result when
+catalogue materials disagree or the selected records have no confirmed
+pairing. Shape violations and incompatible concrete ellipse materials
+remain errors. A custom record still needs a separate applicability review.
+
+### Roughness and applicability
+
+For CSP roughness, an explicit
 project/manufacturer value wins; otherwise an explicit diameter/corrugation pair uses the
 MRWA table. Diameter-only standard MRWA CSP uses the Specification 404 corrugation before
 the MRWA table. Other unresolved CSP context fails closed unless `allow_documented_fallback=True`
