@@ -12,10 +12,11 @@ from ..geometry.circular import CircularGeometry
 from ..geometry.elliptical import HorizontalEllipseGeometry, VerticalEllipseGeometry
 from ..geometry.hy8_oval import Hy8ConcreteOvalGeometry, hy8_oval_max_conveyance_depth
 from ..numerical.roots import RootResult, solve_brent
-from ..numerical.tolerances import RootTolerances
+from ..numerical.tolerances import (
+    HYDRAULIC_DEPTH_TOLERANCES,
+    RootTolerances,
+)
 from .primitives import froude_number
-
-_DEFAULT_NORMAL_TOLERANCES = RootTolerances(x_abs=1e-7, x_rel=1e-9)
 
 # Fraction of diameter where circular Manning conveyance reaches its maximum
 _CIRCULAR_MAX_CONVEYANCE_DEPTH_RATIO: float = 0.9381796
@@ -96,7 +97,7 @@ def calculate_normal_depth(
     roughness: float,
     *,
     g: float = GRAVITATIONAL_ACCELERATION,
-    tolerances: RootTolerances = _DEFAULT_NORMAL_TOLERANCES,
+    tolerances: RootTolerances = HYDRAULIC_DEPTH_TOLERANCES,
 ) -> NormalDepthResult:
     """Compute normal depth for uniform flow in a barrel.
 

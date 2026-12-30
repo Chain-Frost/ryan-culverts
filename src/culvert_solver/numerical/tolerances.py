@@ -35,3 +35,7 @@ class RootTolerances:
                 msg = "residual_abs must be nonnegative."
                 raise InvalidInputError(msg)
             object.__setattr__(self, "residual_abs", value)
+
+
+# Free-surface critical, uniform-flow normal, and sequent depth roots use metres.
+HYDRAULIC_DEPTH_TOLERANCES = RootTolerances(x_abs=1e-7, x_rel=1e-9)

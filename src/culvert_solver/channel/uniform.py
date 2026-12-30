@@ -8,10 +8,11 @@ from ..constants import GRAVITATIONAL_ACCELERATION
 from ..exceptions import ConvergenceError, InvalidInputError
 from ..hydraulics.primitives import cross_section_velocity, froude_number, manning_discharge
 from ..numerical.roots import RootResult, solve_brent
-from ..numerical.tolerances import RootTolerances
+from ..numerical.tolerances import (
+    HYDRAULIC_DEPTH_TOLERANCES,
+    RootTolerances,
+)
 from .geometry import OpenChannelSection, hydraulic_radius
-
-_DEFAULT_CHANNEL_NORMAL_TOLERANCES = RootTolerances(x_abs=1e-7, x_rel=1e-9)
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,7 +40,7 @@ def calculate_channel_normal_depth(
     g: float = GRAVITATIONAL_ACCELERATION,
     initial_upper_depth: float = 1.0,
     max_bracket_expansions: int = 60,
-    tolerances: RootTolerances = _DEFAULT_CHANNEL_NORMAL_TOLERANCES,
+    tolerances: RootTolerances = HYDRAULIC_DEPTH_TOLERANCES,
 ) -> ChannelNormalDepthResult:
     """Solve Manning normal depth for a prismatic open channel.
 

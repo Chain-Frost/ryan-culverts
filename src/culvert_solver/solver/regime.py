@@ -10,7 +10,7 @@ from ..hydraulics.critical import CriticalDepthResult, calculate_critical_depth
 from ..hydraulics.normal import NormalDepthResult, calculate_normal_depth
 from ..hydraulics.primitives import cross_section_velocity
 from ..inlet_control.coefficients import InletCoefficients
-from ..inlet_control.solver import InletControlResult, calculate_inlet_control_headwater
+from ..inlet_control.solver import InletControlResult, calculate_resolved_inlet
 from ..models.barrel import CulvertBarrel
 from ..models.enums import (
     ControlType,
@@ -45,9 +45,9 @@ from ..profiles.direct_step import (
     compute_steep_inlet_control_profile,
 )
 from ..references.models import SourceReference
-from ..solver.resolvers import EntranceLossSelection, InletCoefficientSelection
 from .config import SolverConfiguration
-from .resolvers import resolve_entrance_loss_coefficient, resolve_inlet_coefficients
+from .resolvers import InletCoefficientSelection, resolve_inlet_coefficients, resolve_loss_record
+from .treatments import treatment_warnings
 
 
 def _free_reach(barrel: CulvertBarrel, downstream_full_length: float) -> tuple[CulvertBarrel, float]:
@@ -80,7 +80,7 @@ def _transition_overlap(
     if curve is ProfileCurve.S1:
 
         def inlet_residual(flow: float) -> float:
-            result = calculate_inlet_control_headwater(barrel, flow, coefficients=coefficients, g=g)
+            result = calculate_resolved_inlet(barrel, flow, coefficients, g)
             return result.headwater_depth - hw_depth
 
         if inlet_residual(q) >= 0.0:
@@ -191,12 +191,16 @@ def determine_governing_regime(
     tw_depth: float = max(0.0, tw_elev - barrel.outlet_invert)
 
     inlet_selection: InletCoefficientSelection = resolve_inlet_coefficients(
-        barrel, override=inlet_coefficients, configuration=configuration
+        barrel,
+        override=inlet_coefficients,
+        entrance_loss_override=entrance_loss_coefficient,
+        configuration=configuration,
     )
-    entrance_selection: EntranceLossSelection = resolve_entrance_loss_coefficient(
+    entrance_selection, loss_record = resolve_loss_record(
         barrel,
         override=entrance_loss_coefficient,
         override_source=entrance_loss_source,
+        inlet_override=inlet_coefficients,
         configuration=configuration,
     )
 
@@ -226,8 +230,12 @@ def determine_governing_regime(
             yn = norm_res.depth
 
     # 1. Inlet control calculation
-    inlet_res: InletControlResult = calculate_inlet_control_headwater(
-        barrel=barrel, discharge=q, coefficients=inlet_selection.coefficients, g=g
+    inlet_res: InletControlResult = calculate_resolved_inlet(
+        barrel,
+        q,
+        inlet_selection.coefficients,
+        g,
+        treatment_warnings(barrel.material, inlet_selection.coefficients, loss_record),
     )
     hw_inlet_elev: float = inlet_res.headwater_elevation
     hw_inlet_depth: float = inlet_res.headwater_depth

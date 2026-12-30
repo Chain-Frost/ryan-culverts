@@ -16,11 +16,13 @@ equations, project extensions and validation limits.
   exit loss and the selected profile before adopting a full-flow candidate.
 
 For circular corrugated steel pipe (CSP), the standalone inlet calculation
-and the [configured solver](inputs.md#standard-culvert-defaults) both default
+and the [configured solver](inputs.md#selecting-a-physical-entrance) both default
 to a projecting inlet (Chart 2, Scale 3). To reproduce the former standalone
 headwall default (Chart 2, Scale 1), pass `coefficients=CIRCULAR_CMP_HEADWALL`
 to `calculate_inlet_control_headwater` or set `inlet_coefficients` on the
 barrel. An explicit function argument takes precedence over the barrel setting.
+A standard typed loss on the barrel can also identify the inlet when both
+inlet arguments are absent. A numeric loss alone cannot identify an inlet.
 
 ::: culvert_solver
     options:

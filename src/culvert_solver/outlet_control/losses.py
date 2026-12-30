@@ -4,11 +4,7 @@ from dataclasses import dataclass
 
 from .._validation import finite
 from ..exceptions import InvalidInputError
-from ..geometry.circular import CircularGeometry
-from ..geometry.elliptical import HorizontalEllipseGeometry, VerticalEllipseGeometry
-from ..geometry.filleted_rectangular import FilletedRectangularGeometry
-from ..geometry.hy8_oval import Hy8ConcreteOvalGeometry
-from ..geometry.rectangular import RectangularGeometry
+from ..geometry.family import geometry_family
 from ..hydraulics.primitives import friction_head_loss, minor_head_loss
 from ..models.barrel import CulvertBarrel
 from ..models.enums import ExitLossSelectionBasis, GeometryShape
@@ -158,16 +154,7 @@ def resolve_exit_loss_coefficient(override: float | None = None) -> ExitLossSele
 
 def validate_entrance_loss_shape(barrel: CulvertBarrel, coefficient: EntranceLossCoefficient) -> None:
     """Reject an entrance-loss coefficient for a different geometry family."""
-    if isinstance(barrel.geometry, CircularGeometry):
-        barrel_shape: GeometryShape = GeometryShape.CIRCULAR
-    elif isinstance(barrel.geometry, (HorizontalEllipseGeometry, Hy8ConcreteOvalGeometry)):
-        barrel_shape = GeometryShape.HORIZONTAL_ELLIPSE
-    elif isinstance(barrel.geometry, VerticalEllipseGeometry):
-        barrel_shape = GeometryShape.VERTICAL_ELLIPSE
-    elif isinstance(barrel.geometry, (RectangularGeometry, FilletedRectangularGeometry)):
-        barrel_shape = GeometryShape.RECTANGULAR
-    else:
-        barrel_shape = GeometryShape.ANY
+    barrel_shape = geometry_family(barrel.geometry)
     if coefficient.shape not in (GeometryShape.ANY, barrel_shape):
         msg = (
             f"Entrance-loss coefficient for {coefficient.shape.value!r} geometry cannot be "
