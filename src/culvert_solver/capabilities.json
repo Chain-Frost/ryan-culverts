@@ -1,0 +1,164 @@
+[
+  {
+    "id": "culvert.critical_depth",
+    "module": "culvert_solver",
+    "function": "calculate_critical_depth",
+    "title": "Calculate culvert critical depth",
+    "keywords": [
+      "critical flow",
+      "free surface",
+      "Froude number",
+      "elliptical culvert",
+      "specific energy",
+      "critical depth"
+    ],
+    "inputs": {
+      "geometry": "Supported cross-section geometry with dimensions in m.",
+      "discharge": "Steady forward discharge in m³/s.",
+      "g": "Optional gravitational acceleration in m/s²."
+    },
+    "result": {
+      "depth": "Critical depth in m.",
+      "specific_energy": "Specific energy in m.",
+      "froude_number": "Dimensionless Froude number, approximately 1 at an interior free-surface critical condition.",
+      "is_submerged": "Flag indicating that critical depth reaches or exceeds the conduit rise.",
+      "convergence": "Root diagnostics for a numerical solution. Analytical and boundary solutions return None."
+    },
+    "limits": "The free-surface benchmark verifies an interior elliptical section. Check boundary outcomes at zero flow and near the crown, and review section applicability for the proposed geometry.",
+    "example": "from math import isclose, pi, sqrt\n\nfrom culvert_solver import HorizontalEllipseGeometry, calculate_critical_depth\n\na, b, g = 1.1, 0.65, 9.81\narea = a * b * (pi / 3 - sqrt(3) / 4)\ntop_width = a * sqrt(3)\ndischarge = sqrt(g * area**3 / top_width)\nresult = calculate_critical_depth(HorizontalEllipseGeometry(span=2 * a, rise=2 * b), discharge, g=g)\nassert isclose(result.depth, b / 2, abs_tol=2e-7)\nassert isclose(result.specific_energy, b / 2 + area / (2 * top_width), abs_tol=2e-7)\nassert isclose(result.froude_number, 1.0, abs_tol=2e-6)\nassert not result.is_submerged\nassert result.convergence is not None\n",
+    "expected": "The interior critical depth is 0.325 m, the Froude number is approximately 1 and the numerical root diagnostics are present.",
+    "requires": [],
+    "native": false,
+    "qualification": {
+      "source_reference": {
+        "status": "supported",
+        "scope": "FHWA HDS-5, third edition, Equation 1.1 (printed page 1.15) supplies the steady free-surface critical condition.",
+        "references": [
+          "https://www.fhwa.dot.gov/engineering/hydraulics/pubs/12026/hif12026.pdf",
+          "https://github.com/Chain-Frost/ryan-culverts/blob/39c110626ea95854ed3dcc12933f94cba0c499ae/src/culvert_solver/references/evidence.py"
+        ]
+      },
+      "independent_comparison": {
+        "status": "supported",
+        "scope": "The independent ellipse benchmark derives area, top width and discharge analytically at quarter depth. The released regression tests three geometry scales.",
+        "references": [
+          "https://github.com/Chain-Frost/ryan-culverts/blob/39c110626ea95854ed3dcc12933f94cba0c499ae/tests/test_engineering_evidence.py",
+          "https://github.com/Chain-Frost/ryan-culverts/blob/39c110626ea95854ed3dcc12933f94cba0c499ae/docs/validation.md#elliptical-critical-flow-benchmark"
+        ]
+      }
+    }
+  },
+  {
+    "id": "culvert.crossing_hydraulics",
+    "module": "culvert_solver",
+    "function": "solve_crossing_hydraulics",
+    "title": "Solve culvert crossing hydraulics and flow split",
+    "keywords": [
+      "parallel culvert",
+      "multiple barrels",
+      "heterogeneous crossing",
+      "culvert headwater",
+      "flow allocation",
+      "crossing hydraulics",
+      "fixed tailwater"
+    ],
+    "inputs": {
+      "crossing": "CulvertCrossing with parallel groups, each with supported geometry and applicable entrance and roughness inputs. An optional supported roadway can also convey flow.",
+      "total_discharge": "Steady total crossing discharge in m³/s.",
+      "tailwater": "Downstream stage in m on the same datum as the crossing geometry, or a supported tailwater boundary."
+    },
+    "result": {
+      "headwater_elevation": "Common headwater stage in m on the project datum.",
+      "group_results": "Group discharge in m³/s and representative-barrel results including outlet velocity in m/s.",
+      "discharge_residual": "Signed culvert plus roadway discharge minus the requested discharge in m³/s.",
+      "diagnostics": "Inspect status, applicability_notices, headwater_convergence and each group’s barrel warnings."
+    },
+    "limits": "Representative barrel results assume equivalent barrels and sufficiently uniform approach conditions within each group. Inspect notices and status before using the solution. A small residual alone does not establish a unique physical branch. The retained HY-8 comparison covers six fixed-tailwater discharges with no roadway flow.",
+    "example": "from math import isclose\n\nfrom culvert_solver import (\n    BOX_CONCRETE_FLARED_WINGWALLS_30_75, BOX_LOSS_FLARED_30_75,\n    CIRCULAR_CONCRETE_SQUARE_EDGE, CONCRETE, PIPE_LOSS_SQUARE_EDGE,\n    CircularGeometry, CulvertBarrel, CulvertCrossing, CulvertGroup,\n    RectangularGeometry, solve_crossing_hydraulics,\n)\n\ncircle = CulvertBarrel(\n    geometry=CircularGeometry(diameter=1.0), length=40.0, inlet_invert=100.0,\n    outlet_invert=99.0, roughness=0.013, material=CONCRETE,\n    inlet_coefficients=CIRCULAR_CONCRETE_SQUARE_EDGE,\n    entrance_loss_coefficient=PIPE_LOSS_SQUARE_EDGE,\n)\nbox = CulvertBarrel(\n    geometry=RectangularGeometry(span=1.2, rise=0.8), length=30.0, inlet_invert=101.0,\n    outlet_invert=99.5, roughness=0.015, material=CONCRETE,\n    inlet_coefficients=BOX_CONCRETE_FLARED_WINGWALLS_30_75,\n    entrance_loss_coefficient=BOX_LOSS_FLARED_30_75,\n)\ncrossing = CulvertCrossing(groups=(CulvertGroup(circle, 1), CulvertGroup(box, 2)))\nresult = solve_crossing_hydraulics(crossing, 2.0, 99.0)\nassert isclose(result.headwater_elevation, 101.21, rel_tol=0.0, abs_tol=0.03)\nassert isclose(result.group_results[0].total_discharge, 1.60, abs_tol=0.02)\nassert isclose(result.group_results[1].total_discharge, 0.40, abs_tol=0.02)\nassert isclose(result.discharge_residual, 0.0, abs_tol=1e-5)\nassert result.roadway_discharge == 0.0\nassert result.status.value == \"valid\"\nassert result.headwater_convergence is not None\nassert result.applicability_notices\n",
+    "expected": "At 2 m³/s with a 99 m tailwater, headwater is approximately 101.20 m and discharge splits into approximately 1.60 and 0.40 m³/s. The result reports a representative-barrel applicability notice, convergence and a residual within 1e-5 m³/s.",
+    "requires": [],
+    "native": false,
+    "qualification": {
+      "source_reference": {
+        "status": "supported",
+        "scope": "FHWA HDS-5, third edition, sections 3.2–3.3 cover performance curves and multiple barrels. NCHRP Report 734, Chapter 5, supports representative-barrel flow within the stated approach limits.",
+        "references": [
+          "https://www.fhwa.dot.gov/engineering/hydraulics/pubs/12026/hif12026.pdf",
+          "https://doi.org/10.17226/22673",
+          "https://github.com/Chain-Frost/ryan-culverts/blob/39c110626ea95854ed3dcc12933f94cba0c499ae/src/culvert_solver/references/evidence.py"
+        ]
+      },
+      "numerical_regression": {
+        "status": "supported",
+        "scope": "Released regression exercises conservation and common headwater for the six fixed-tailwater comparison rows.",
+        "references": [
+          "https://github.com/Chain-Frost/ryan-culverts/blob/39c110626ea95854ed3dcc12933f94cba0c499ae/tests/test_external_crossing_validation.py"
+        ]
+      },
+      "native_comparison": {
+        "status": "supported",
+        "scope": "Retained FHWA HY-8 8.0.1.2 outputs compared offline for six fixed-tailwater, no-roadway cases. Checks are bounded to the retained geometry, stages, tolerances and report precision.",
+        "references": [
+          "https://github.com/Chain-Frost/ryan-culverts/blob/39c110626ea95854ed3dcc12933f94cba0c499ae/docs/validation_data/hy8_8_0_1_2_heterogeneous_crossing.csv",
+          "https://github.com/Chain-Frost/ryan-culverts/blob/39c110626ea95854ed3dcc12933f94cba0c499ae/tests/test_external_crossing_validation.py"
+        ]
+      }
+    }
+  },
+  {
+    "id": "culvert.roadway_overtopping",
+    "module": "culvert_solver",
+    "function": "calculate_roadway_overtopping",
+    "title": "Calculate roadway overtopping discharge",
+    "keywords": [
+      "road overtopping",
+      "roadway weir",
+      "broad crested weir",
+      "floodway crest",
+      "free weir flow",
+      "submergence"
+    ],
+    "inputs": {
+      "roadway": "RoadwayWeir or RoadwayProfileWeir with crest geometry in m and explicit SI discharge coefficient (m^0.5/s). Submerged flow requires a supported surface.",
+      "headwater_elevation": "Upstream water level in m.",
+      "tailwater_elevation": "Downstream water level in m on the same datum."
+    },
+    "result": {
+      "discharge": "Total roadway overtopping discharge in m³/s.",
+      "upstream_head": "Upstream head above the lowest crest elevation in m.",
+      "segment_results": "Per-segment geometry, discharge, unit discharge and applicable submergence evidence."
+    },
+    "limits": "Applies to supported broad-crested roadways with a coefficient selected for the actual crest. The example is free flow. Submerged conditions require a paved or gravel surface and a supported downstream-to-upstream head ratio. Unsupported conditions raise InvalidInputError.",
+    "example": "from math import isclose\n\nfrom culvert_solver import RoadwayWeir, calculate_roadway_overtopping\n\nroadway = RoadwayWeir(crest_elevation=12.0, crest_length=25.0, discharge_coefficient=1.6)\nresult = calculate_roadway_overtopping(roadway, headwater_elevation=12.5, tailwater_elevation=11.8)\nassert result.upstream_head == 0.5\nassert isclose(result.discharge, 1.6 * 25.0 * 0.5**1.5)\nassert len(result.segment_results) == 1\nassert isclose(result.segment_results[0].discharge, result.discharge)\n",
+    "expected": "With 0.5 m of head, the constant crest passes approximately 14.14214 m³/s and reports one segment.",
+    "requires": [],
+    "native": false,
+    "qualification": {
+      "source_reference": {
+        "status": "supported",
+        "scope": "FHWA HDS-5 Eq. 3.9 supplies broad-crested discharge. FHWA-RD-86-108 Figure 10 supplies the bounded paved and gravel submergence relationship.",
+        "references": [
+          "https://www.fhwa.dot.gov/engineering/hydraulics/pubs/12026/hif12026.pdf",
+          "https://rosap.ntl.bts.gov/view/dot/54268",
+          "https://github.com/Chain-Frost/ryan-culverts/blob/39c110626ea95854ed3dcc12933f94cba0c499ae/src/culvert_solver/references/evidence.py"
+        ]
+      },
+      "independent_comparison": {
+        "status": "supported",
+        "scope": "The released tests check the free-weir equation and independently integrate the irregular crest fixtures.",
+        "references": [
+          "https://github.com/Chain-Frost/ryan-culverts/blob/39c110626ea95854ed3dcc12933f94cba0c499ae/tests/test_roadway.py",
+          "https://github.com/Chain-Frost/ryan-culverts/blob/39c110626ea95854ed3dcc12933f94cba0c499ae/tests/test_external_roadway_validation.py"
+        ]
+      },
+      "native_comparison": {
+        "status": "not_supported",
+        "scope": "The retained submerged cases cannot isolate the same submergence response because matched coefficients are unavailable in the external model.",
+        "references": [
+          "https://github.com/Chain-Frost/ryan-culverts/blob/39c110626ea95854ed3dcc12933f94cba0c499ae/docs/validation.md",
+          "https://github.com/Chain-Frost/ryan-culverts/blob/39c110626ea95854ed3dcc12933f94cba0c499ae/tests/test_external_roadway_validation.py"
+        ]
+      }
+    }
+  }
+]

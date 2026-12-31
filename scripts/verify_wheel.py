@@ -73,6 +73,12 @@ def _verify_wheel(wheel: Path, version: str, licence: str, repository_license: b
         if "culvert_solver/py.typed" not in names:
             msg = "Wheel does not contain culvert_solver/py.typed."
             raise ValueError(msg)
+        catalogue = "culvert_solver/capabilities.json"
+        if catalogue not in names or _normalized(archive.read(catalogue)) != _normalized(
+            (PROJECT_ROOT / "src" / catalogue).read_bytes()
+        ):
+            msg = "Wheel capability catalogue is missing or differs from its source."
+            raise ValueError(msg)
         if any(name.startswith(("tests/", "docs/", "reference_docs/")) for name in names):
             msg = "Wheel contains development or reference inputs."
             raise ValueError(msg)
