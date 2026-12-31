@@ -17,6 +17,7 @@ There is no compatibility layer for the retired `culvertflow` package.
 | `geometry.base` | Cross-section geometry interface and crown/closed-conduit contract |
 | `geometry.circular` | Analytical circular segment geometry |
 | `geometry.elliptical` | Exact-area horizontal/vertical ellipse geometry with deterministic numerical arc length |
+| `geometry.pipe_arch` | Three-radius closed pipe arch with explicit internal radii and derived span |
 | `geometry.rectangular` | Analytical rectangular box culvert geometry |
 | `geometry.filleted_rectangular` | Rectangular boxes with equal 45-degree internal corner fillets and net area |
 | `hydraulics.primitives` | Velocity, velocity head, specific energy, Froude and Manning formulas |

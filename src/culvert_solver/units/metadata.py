@@ -11,6 +11,7 @@ from ..geometry.elliptical import HorizontalEllipseGeometry, VerticalEllipseGeom
 from ..geometry.filleted_rectangular import FilletedRectangularGeometry
 from ..geometry.hy8_oval import Hy8ConcreteOvalGeometry
 from ..geometry.hy8_oval_catalogue import Hy8ConcreteOvalSize
+from ..geometry.pipe_arch import PipeArchGeometry
 from ..geometry.rectangular import RectangularGeometry
 from ..hydraulics.critical import CriticalDepthResult
 from ..hydraulics.normal import NormalDepthResult
@@ -70,6 +71,7 @@ _FIELD_UNITS: dict[type[object], Mapping[str, str]] = {
     CircularGeometry: _schema(_GEOMETRY, _GEOMETRY_AREA, (_M, ("diameter",))),
     RectangularGeometry: _schema(_GEOMETRY, _GEOMETRY_AREA),
     HorizontalEllipseGeometry: _schema(_GEOMETRY, _GEOMETRY_AREA),
+    PipeArchGeometry: _schema(_GEOMETRY, _GEOMETRY_AREA, (_M, ("bottom_radius", "top_radius", "corner_radius"))),
     VerticalEllipseGeometry: _schema(_GEOMETRY, _GEOMETRY_AREA),
     FilletedRectangularGeometry: _schema(_GEOMETRY, _GEOMETRY_AREA, (_M, ("fillet",))),
     Hy8ConcreteOvalGeometry: _schema(

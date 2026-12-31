@@ -19,6 +19,7 @@ class GeometryShape(StrEnum):
     ANY = "any"
     CIRCULAR = "circular"
     HORIZONTAL_ELLIPSE = "horizontal_ellipse"
+    PIPE_ARCH = "pipe_arch"
     RECTANGULAR = "rectangular"
     VERTICAL_ELLIPSE = "vertical_ellipse"
 

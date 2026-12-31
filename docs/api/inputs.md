@@ -104,6 +104,8 @@ explicitly accepts Austroads `n = 0.024` for plain or unpaved small-corrugation
 corrugated metal pipe; the selection then carries an applicability notice.
 HDPE does not receive an automatic inlet/loss arrangement.
 
+For a [three-radius pipe arch](../computational_basis.md#three-radius-pipe-arch), supply the internal rise and all three radii in metres. No pipe-arch inlet or entrance-loss defaults are available.
+
 For horizontal and vertical ellipses, including HY-8 source-reconstructed concrete
 ovals, the inlet and entrance-loss treatments must be specified explicitly.
 The built-in `HORIZONTAL_ELLIPSE_CONCRETE_*` and
@@ -187,6 +189,7 @@ requested discharge below the minimum evaluable submerged-roadway capacity.
         - field_units
         - CircularGeometry
         - HorizontalEllipseGeometry
+        - PipeArchGeometry
         - Hy8ConcreteOvalGeometry
         - HY8_CONCRETE_OVALS
         - Hy8ConcreteOvalSize
