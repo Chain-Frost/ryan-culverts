@@ -15,6 +15,21 @@ migrated task by editing a legacy CS `Owner` field, and do not infer current iss
 from a CS table entry. If an issue links to a CS section, treat that section as background
 context unless the issue explicitly says otherwise.
 
+## Provider-owned discovery evidence
+
+[Ryan Tools #640](https://github.com/Chain-Frost/ryan-tools/issues/640).
+The wheel publishes tested examples for elliptical critical depth, mixed-group
+crossing hydraulics and roadway overtopping. The catalogue links to the released
+26.12.31.1 evidence and distinguishes analytical and retained HY-8 comparisons.
+See the [qualification scopes](../validation.md#capability-evidence) for the
+boundary of each case.
+
+On Linux Python 3.12, all 886 tests passed. Ruff lint and formatting, Git
+whitespace checks, wheel verification and detached wheel example replay passed.
+The three examples also passed against the released 26.12.31.1 solver. The local
+AnyIO plugin reported a pytest deprecation warning. Native HY-8 execution was
+outside this discovery assignment.
+
 ## Ruff exemption audit
 
 [Issue #81](https://github.com/Chain-Frost/ryan-culverts/issues/81). Owner at

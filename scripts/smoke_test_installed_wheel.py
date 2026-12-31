@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import importlib.metadata
+import json
 import tomllib
+from importlib.resources import files
 from pathlib import Path
+from typing import cast
 
 import culvert_solver as cs
 
@@ -49,6 +52,13 @@ def main() -> int:
     if f"{result.headwater_elevation:.3f}" != "50.850":
         msg = f"Expected README headwater of 50.850 m, got {result.headwater_elevation} m."
         raise RuntimeError(msg)
+    catalogue = files("culvert_solver").joinpath("capabilities.json")
+    entries = cast("list[dict[str, object]]", json.loads(catalogue.read_text(encoding="utf-8")))
+    for entry in entries:
+        example = cast("str", entry["example"])
+        identifier = cast("str", entry["id"])
+        # Execute the examples from this wheel's trusted, checked-in catalogue.
+        exec(compile(example, identifier, "exec"), {})  # noqa: S102
     print(f"Installed-wheel smoke test passed for ryan-culverts {cs.__version__}.")
     return 0
 
