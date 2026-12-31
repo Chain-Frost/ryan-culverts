@@ -22,6 +22,7 @@ from .geometry.hy8_oval import Hy8ConcreteOvalGeometry
 from .geometry.hy8_oval_catalogue import HY8_CONCRETE_OVALS, Hy8ConcreteOvalSize
 from .geometry.pipe_arch import PipeArchGeometry
 from .geometry.rectangular import RectangularGeometry
+from .geometry.tabulated import TabulatedGeometry
 from .hydraulics.critical import CriticalDepthResult, calculate_critical_depth
 from .hydraulics.momentum import (
     calculate_sequent_depth,
@@ -50,6 +51,7 @@ from .inlet_control.coefficients import (
     CIRCULAR_CMP_PROJECTING,
     CIRCULAR_CONCRETE_GROOVE_END,
     CIRCULAR_CONCRETE_SQUARE_EDGE,
+    HDS5_ARCH_INLET_COEFFICIENTS,
     HORIZONTAL_ELLIPSE_CONCRETE_GROOVE_END,
     HORIZONTAL_ELLIPSE_CONCRETE_GROOVE_PROJECTING,
     HORIZONTAL_ELLIPSE_CONCRETE_SQUARE_EDGE,
@@ -180,6 +182,18 @@ from .outlet_control.losses import (
     BOX_CONCRETE_PARALLEL_WINGWALLS_0 as BOX_LOSS_PARALLEL_0,
 )
 from .outlet_control.losses import (
+    HDS5_PIPE_ARCH_ENTRANCE_LOSSES,
+    STANDARD_EXIT_LOSS_COEFFICIENT,
+    STANDARD_EXIT_LOSS_SELECTION,
+    EntranceLossCoefficient,
+    ExitLossSelection,
+    calculate_entrance_loss,
+    calculate_exit_loss,
+    calculate_friction_loss,
+    calculate_total_head_loss,
+    resolve_exit_loss_coefficient,
+)
+from .outlet_control.losses import (
     HORIZONTAL_ELLIPSE_CONCRETE_SQUARE_EDGE as HORIZONTAL_ELLIPSE_LOSS_SQUARE_EDGE,
 )
 from .outlet_control.losses import (
@@ -193,17 +207,6 @@ from .outlet_control.losses import (
 )
 from .outlet_control.losses import (
     PIPE_CONCRETE_SQUARE_EDGE as PIPE_LOSS_SQUARE_EDGE,
-)
-from .outlet_control.losses import (
-    STANDARD_EXIT_LOSS_COEFFICIENT,
-    STANDARD_EXIT_LOSS_SELECTION,
-    EntranceLossCoefficient,
-    ExitLossSelection,
-    calculate_entrance_loss,
-    calculate_exit_loss,
-    calculate_friction_loss,
-    calculate_total_head_loss,
-    resolve_exit_loss_coefficient,
 )
 from .outlet_control.losses import (
     VERTICAL_ELLIPSE_CONCRETE_SQUARE_EDGE as VERTICAL_ELLIPSE_LOSS_SQUARE_EDGE,
@@ -311,7 +314,9 @@ __all__: list[str] = [
     "FHWA_MODERN_BOX_HW_D_MAX",
     "FHWA_MODERN_BOX_HW_D_MIN",
     "GRAVITATIONAL_ACCELERATION",
+    "HDS5_ARCH_INLET_COEFFICIENTS",
     "HDS5_LABORATORY_HW_D_MAX",
+    "HDS5_PIPE_ARCH_ENTRANCE_LOSSES",
     "HORIZONTAL_ELLIPSE_CONCRETE_GROOVE_END",
     "HORIZONTAL_ELLIPSE_CONCRETE_GROOVE_PROJECTING",
     "HORIZONTAL_ELLIPSE_CONCRETE_SQUARE_EDGE",
@@ -433,6 +438,7 @@ __all__: list[str] = [
     "SolverConfiguration",
     "SourceReference",
     "SourceRole",
+    "TabulatedGeometry",
     "TailwaterBoundary",
     "TailwaterCondition",
     "TailwaterInput",

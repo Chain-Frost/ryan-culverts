@@ -554,3 +554,52 @@ Retain the original project, report and result database. Compare physical
 section properties first. Investigate differing profiles and inlet
 applicability before comparing headwater. A successful run alone cannot
 validate a coefficient or justify fitting the geometry to the software.
+
+## Tabulated arches and metal boxes
+
+Use `TabulatedGeometry` for a single opening with surveyed or specified wall
+breaks. Each triple gives depth above the bed, left offset and right offset
+in metres. A common horizontal origin is required. The widest opening need
+not be at the bed. For a corrugated steel arch, for example, use the
+appropriate `OPEN_BOTTOM_ARCH`, `HIGH_PROFILE_ARCH` or `LOW_PROFILE_ARCH`
+family. The other supported families are `CONCRETE_OPEN_BOTTOM_ARCH` and
+`METAL_BOX`. Confirm the physical family separately from the dimensions.
+
+```python
+from culvert_solver import GeometryShape, TabulatedGeometry, calculate_normal_depth
+
+arch = TabulatedGeometry(
+    [(0.0, 0.0, 4.0), (1.0, 0.0, 4.0), (1.8, 1.0, 3.0), (2.0, 2.0, 2.0)],
+    shape=GeometryShape.CONCRETE_OPEN_BOTTOM_ARCH,
+    source="Illustrative section, metres above stream bed",
+)
+result = calculate_normal_depth(arch, discharge=2.0, slope=0.005, roughness=0.025)
+```
+
+Alternatively, `TabulatedGeometry.from_envelopes` accepts paired upper and
+lower (offset, depth) points with strictly increasing horizontal stations.
+It removes coincident zero-height bed extensions, retains the sloping sides
+of the lower envelope and connects the end points vertically. The bed must
+be level and continuous. A flat crown is allowed. Interior horizontal
+benches and multiple openings require another representation.
+
+Within a layer, opening width T varies linearly with depth. Integrating T
+gives area A, and integrating A gives the hydrostatic pressure moment.
+The wetted perimeter P includes the bed and the submerged length of each
+wall. A horizontal roof enters P only at full depth. Use an effective
+Manning n for the whole wetted perimeter. No composite bed roughness,
+sediment embedment or structural thickness is inferred.
+
+The critical-flow calculation requires a unique root. At each widening,
+the solver checks that 3T² exceeds A times the width gradient. Within
+such a layer their difference increases with depth. Manning conveyance can
+have multiple peaks. Its derivative has the sign of 5TP − 2A dP/dy.
+The solver checks each wall break and each internal turning point of this
+quadratic, then solves for the shallowest rising-branch root. At a flat
+roof it uses the free-surface limit immediately below the crown.
+
+For [inlet and loss selection](research/fhwa_arch_entrances.md), supply the
+actual treatment, dimensions and material. No arch-specific default is
+inferred. Do not substitute a nominal ShapeDB size for a confirmed profile.
+The [companion geometry audit](https://github.com/Chain-Frost/run-hy8/pull/36)
+records shape discrepancies and the limitations of linear interpolation.

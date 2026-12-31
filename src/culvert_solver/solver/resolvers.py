@@ -14,11 +14,13 @@ The precedence is:
 5. An explicit error when no applicable default exists.
 """
 
+import math
 from dataclasses import dataclass
 
 from .._validation import finite
 from ..exceptions import InvalidInputError
 from ..geometry.family import geometry_family
+from ..geometry.pipe_arch import PipeArchGeometry
 from ..inlet_control.coefficients import InletCoefficients
 from ..models.barrel import CulvertBarrel
 from ..models.enums import EntranceLossSelectionBasis, GeometryShape, InletSelectionBasis
@@ -67,6 +69,24 @@ def _validate_inlet_shape(barrel: CulvertBarrel, coefficients: InletCoefficients
     if coefficients.concrete_pipe_only and barrel.material not in (CONCRETE, CONCRETE_PIPE):
         msg = "Concrete ellipse inlet coefficients require a concrete pipe material."
         raise InvalidInputError(msg)
+    if coefficients.applicable_materials and barrel.material not in coefficients.applicable_materials:
+        materials = ", ".join(material.name for material in coefficients.applicable_materials)
+        msg = f"Inlet coefficients require an applicable barrel material: {materials}."
+        raise InvalidInputError(msg)
+    geometry = barrel.geometry
+    required_radius = coefficients.required_corner_radius
+    if required_radius is not None and (
+        not isinstance(geometry, PipeArchGeometry)
+        or not math.isclose(geometry.corner_radius, required_radius, rel_tol=0.0, abs_tol=0.0005)
+    ):
+        msg = f"Inlet coefficients require a pipe arch with nominal corner radius {required_radius:g} m."
+        raise InvalidInputError(msg)
+    if coefficients.span_to_rise_range is not None:
+        minimum, maximum = coefficients.span_to_rise_range
+        ratio = geometry.span / geometry.rise
+        if ratio <= minimum or (maximum is not None and ratio > maximum):
+            msg = f"Inlet coefficients for {coefficients.name!r} do not apply to span-to-rise ratio {ratio:g}."
+            raise InvalidInputError(msg)
 
 
 def _defaults(

@@ -6,6 +6,7 @@ from .elliptical import HorizontalEllipseGeometry, VerticalEllipseGeometry
 from .filleted_rectangular import FilletedRectangularGeometry
 from .pipe_arch import PipeArchGeometry
 from .rectangular import RectangularGeometry
+from .tabulated import TabulatedGeometry
 
 __all__: list[str] = [
     "CircularGeometry",
@@ -14,5 +15,6 @@ __all__: list[str] = [
     "HorizontalEllipseGeometry",
     "PipeArchGeometry",
     "RectangularGeometry",
+    "TabulatedGeometry",
     "VerticalEllipseGeometry",
 ]

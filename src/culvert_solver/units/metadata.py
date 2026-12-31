@@ -13,6 +13,7 @@ from ..geometry.hy8_oval import Hy8ConcreteOvalGeometry
 from ..geometry.hy8_oval_catalogue import Hy8ConcreteOvalSize
 from ..geometry.pipe_arch import PipeArchGeometry
 from ..geometry.rectangular import RectangularGeometry
+from ..geometry.tabulated import TabulatedGeometry
 from ..hydraulics.critical import CriticalDepthResult
 from ..hydraulics.normal import NormalDepthResult
 from ..inlet_control.coefficients import InletCoefficients
@@ -72,6 +73,7 @@ _FIELD_UNITS: dict[type[object], Mapping[str, str]] = {
     RectangularGeometry: _schema(_GEOMETRY, _GEOMETRY_AREA),
     HorizontalEllipseGeometry: _schema(_GEOMETRY, _GEOMETRY_AREA),
     PipeArchGeometry: _schema(_GEOMETRY, _GEOMETRY_AREA, (_M, ("bottom_radius", "top_radius", "corner_radius"))),
+    TabulatedGeometry: _schema(_GEOMETRY, _GEOMETRY_AREA, (_M, ("stations",))),
     VerticalEllipseGeometry: _schema(_GEOMETRY, _GEOMETRY_AREA),
     FilletedRectangularGeometry: _schema(_GEOMETRY, _GEOMETRY_AREA, (_M, ("fillet",))),
     Hy8ConcreteOvalGeometry: _schema(
@@ -114,7 +116,9 @@ _FIELD_UNITS: dict[type[object], Mapping[str, str]] = {
     ExitLossSelection: _schema((_ONE, ("ko",))),
     # Empirical inlet constants remain tied to their adopted equation/source;
     # the recorded values are not transferable physical measurements.
-    InletCoefficients: _schema((_ONE, ("k", "m", "c", "y", "slope_correction"))),
+    InletCoefficients: _schema(
+        (_ONE, ("k", "m", "c", "y", "slope_correction", "span_to_rise_range")), (_M, ("required_corner_radius",))
+    ),
     ModernBoxInlet: _schema(
         ("degree", ("headwall_skew_degrees",)),
         (_M, ("corner_fillet",)),

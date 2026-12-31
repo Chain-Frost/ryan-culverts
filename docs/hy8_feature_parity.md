@@ -19,7 +19,7 @@ inventory. It is evidence of useful workflows, not hydraulic authority.
 | Flow for HW/D | Added for a single barrel; mixed-crossing HW/D is deliberately omitted because there is no unique invert or rise |
 | Tailwater rating/channel definitions | Relevant missing boundary work, separated as CS-029 |
 | Irregular roadway profile | Relevant extension already owned by CS-028 |
-| Additional culvert shapes/materials | Horizontal/vertical concrete ellipses implemented independently under CS-025; three-radius pipe arch geometry available for explicit radii only, with no default inlet or executable comparison. Other arch profiles remain source-gated |
+| Additional culvert shapes/materials | Horizontal/vertical concrete ellipses implemented independently under CS-025; three-radius pipe arch geometry available for explicit radii only, with no default inlet or executable comparison. Tabulated arch and metal box walls require explicit geometry, bed and treatment. HY-8 execution remains pending |
 | Top/bottom or composite roughness | Relevant only with physical zones and applicability; split into CS-030 and CS-033 |
 | Project dictionaries/JSON | Keep deferred under CS-009 until a real consumer fixes the schema contract |
 | Flow sequences and performance tables | Existing rating-curve APIs cover the hydraulic need; HY-8's min/design/max presentation convention is not core physics |

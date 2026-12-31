@@ -63,6 +63,8 @@ with corner fillets use the same defaults as rectangular boxes.
 
 ### Selecting a physical entrance
 
+See [FHWA arch and metal box entrances](../research/fhwa_arch_entrances.md) for the treatment-specific records and their limits.
+
 A function argument takes precedence over the corresponding barrel value.
 If one field is missing, the solver first looks for a matching standard
 record in FHWA HDS-5 Tables A.1 and C.2. It uses the configured default
@@ -190,6 +192,7 @@ requested discharge below the minimum evaluable submerged-roadway capacity.
         - CircularGeometry
         - HorizontalEllipseGeometry
         - PipeArchGeometry
+        - TabulatedGeometry
         - Hy8ConcreteOvalGeometry
         - HY8_CONCRETE_OVALS
         - Hy8ConcreteOvalSize
@@ -219,6 +222,8 @@ requested discharge below the minimum evaluable submerged-roadway capacity.
         - TrapezoidalChannel
         - CulvertMaterial
         - InletCoefficients
+        - HDS5_ARCH_INLET_COEFFICIENTS
+        - HDS5_PIPE_ARCH_ENTRANCE_LOSSES
         - EntranceLossCoefficient
         - ModernBoxInlet
         - SolverConfiguration

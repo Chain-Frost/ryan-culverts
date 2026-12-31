@@ -8,7 +8,7 @@ from ..geometry.family import geometry_family
 from ..hydraulics.primitives import friction_head_loss, minor_head_loss
 from ..models.barrel import CulvertBarrel
 from ..models.enums import ExitLossSelectionBasis, GeometryShape
-from ..models.materials import CONCRETE, CONCRETE_PIPE
+from ..models.materials import CONCRETE, CONCRETE_PIPE, CORRUGATED_STEEL, CulvertMaterial
 from ..references.models import SourceReference
 
 _HDS5_TABLE_C2_REF = SourceReference(
@@ -51,6 +51,9 @@ class EntranceLossCoefficient:
     concrete_pipe_only : bool, optional
         Restrict use to concrete pipe materials when the source requires it.
 
+    applicable_materials : tuple[CulvertMaterial, ...], optional
+        Restrict use to these barrel materials when the source requires it.
+
     References
     ----------
     FHWA HDS-5 (2012), Table C.2.
@@ -61,6 +64,7 @@ class EntranceLossCoefficient:
     shape: GeometryShape = GeometryShape.ANY
     reference: SourceReference = _HDS5_TABLE_C2_REF
     concrete_pipe_only: bool = False
+    applicable_materials: tuple[CulvertMaterial, ...] = ()
 
     def __post_init__(self) -> None:
         if not self.name.strip():
@@ -164,6 +168,10 @@ def validate_entrance_loss_shape(barrel: CulvertBarrel, coefficient: EntranceLos
     if coefficient.concrete_pipe_only and barrel.material not in (CONCRETE, CONCRETE_PIPE):
         msg = "Concrete ellipse entrance-loss coefficients require a concrete pipe material."
         raise InvalidInputError(msg)
+    if coefficient.applicable_materials and barrel.material not in coefficient.applicable_materials:
+        materials = ", ".join(material.name for material in coefficient.applicable_materials)
+        msg = f"Entrance-loss coefficient requires an applicable barrel material: {materials}."
+        raise InvalidInputError(msg)
 
 
 # Circular concrete pipe entrance loss coefficients (HDS-5 Table C.2)
@@ -229,6 +237,35 @@ PIPE_CMP_BEVELED = EntranceLossCoefficient(
     ke=0.2,
     shape=GeometryShape.CIRCULAR,
 )
+
+_HDS5_PIPE_ARCH_ENTRANCE_LOSS_REF = SourceReference(
+    source_id="FHWA-HDS5-2012-TABLE-C2-PIPE-ARCH",
+    publication="Hydraulic Design of Highway Culverts",
+    edition="Third Edition, April 2012",
+    locator="Appendix C, Table C.2 (printed page C.6; PDF page 216), corrugated metal pipe or pipe-arch",
+    url="https://www.fhwa.dot.gov/engineering/hydraulics/pubs/12026/hif12026.pdf#page=216",
+    applicability="Entrance loss for the named corrugated metal pipe-arch treatment in outlet control.",
+    notes="The fill-conforming end-section value is based on limited hydraulic tests.",
+)
+
+HDS5_PIPE_ARCH_ENTRANCE_LOSSES: tuple[EntranceLossCoefficient, ...] = tuple(
+    EntranceLossCoefficient(
+        name=f"Corrugated metal pipe-arch, {name}",
+        ke=ke,
+        shape=GeometryShape.PIPE_ARCH,
+        reference=_HDS5_PIPE_ARCH_ENTRANCE_LOSS_REF,
+        applicable_materials=(CORRUGATED_STEEL,),
+    )
+    for name, ke in (
+        ("projecting from fill without a headwall", 0.9),
+        ("square-edge headwall with or without wingwalls", 0.5),
+        ("mitered to conform to fill slope, paved or unpaved", 0.7),
+        ("end section conforming to fill slope", 0.5),
+        ("33.7° or 45° beveled edges", 0.2),
+        ("side-tapered or slope-tapered inlet", 0.2),
+    )
+)
+
 
 # HDS-5 Table C.2 groups these values under concrete pipe, not a circular-only shape.
 HORIZONTAL_ELLIPSE_CONCRETE_SQUARE_EDGE = EntranceLossCoefficient(

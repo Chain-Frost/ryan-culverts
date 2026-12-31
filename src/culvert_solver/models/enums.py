@@ -2,6 +2,8 @@
 
 from enum import IntEnum, StrEnum
 
+from ..geometry.base import GeometryShape
+
 
 class ControlType(StrEnum):
     """Location of the hydraulic control governing a result."""
@@ -11,17 +13,6 @@ class ControlType(StrEnum):
     INLET = "inlet_control"
     OUTLET = "outlet_control"
     ROADWAY = "roadway_overtopping"
-
-
-class GeometryShape(StrEnum):
-    """Geometry families to which empirical coefficients may apply."""
-
-    ANY = "any"
-    CIRCULAR = "circular"
-    HORIZONTAL_ELLIPSE = "horizontal_ellipse"
-    PIPE_ARCH = "pipe_arch"
-    RECTANGULAR = "rectangular"
-    VERTICAL_ELLIPSE = "vertical_ellipse"
 
 
 class CspCorrugation(StrEnum):
@@ -127,3 +118,20 @@ class ConvergenceCalculation(StrEnum):
     HYDRAULIC_JUMP = "hydraulic_jump"
     BARREL_DISCHARGE = "barrel_discharge"
     CROSSING_HEADWATER = "crossing_headwater"
+
+
+__all__ = [
+    "ApplicabilityNoticeCode",
+    "ControlType",
+    "ConvergenceCalculation",
+    "CspCorrugation",
+    "EntranceLossSelectionBasis",
+    "ExitLossSelectionBasis",
+    "GeometryShape",
+    "HydraulicResultStatus",
+    "HydraulicWarningCode",
+    "InletEquationForm",
+    "InletSelectionBasis",
+    "ProfileCurve",
+    "RoughnessSelectionBasis",
+]
