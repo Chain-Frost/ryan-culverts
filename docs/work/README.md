@@ -30,6 +30,14 @@ The three examples also passed against the released 26.12.31.1 solver. The local
 AnyIO plugin reported a pytest deprecation warning. Native HY-8 execution was
 outside this discovery assignment.
 
+[Ryan Tools #644](https://github.com/Chain-Frost/ryan-tools/issues/644) extends this
+scope to the [Manning normal-depth tailwater example](../validation.md#manning-channel-tailwater-fixtures).
+On Linux Python 3.11.18, all 886 tests passed. Ruff lint and format, Markdown lint,
+strict MkDocs, wheel verification and detached installed-wheel example replay passed.
+The analytical benchmark and retained HEC-RAS comparison cover uniform-flow
+depth. This discovery change used the retained outputs without invoking external
+hydraulic software.
+
 ## Ruff exemption audit
 
 [Issue #81](https://github.com/Chain-Frost/ryan-culverts/issues/81). Owner at

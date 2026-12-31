@@ -117,6 +117,11 @@ larger than 1e-6 m were flagged. This discrete check cannot exclude other overla
 
 ## Manning channel tailwater fixtures
 
+With Ryan Tools installed, `ryan-tools guide culvert.manning_tailwater` shows the
+wheel example for resolving a downstream stage from Manning normal depth. The
+example derives a discharge for a known depth and checks the resolved depth and
+absolute stage. The HEC-RAS comparison below covers channel depth only.
+
 CS-029's first bounded increment adds hand-calculated SI fixtures for rectangular,
 symmetric trapezoidal, asymmetric trapezoidal, and triangular sections. The asymmetric
 fixture uses `b=4 m`, side slopes `3H:1V` and `2H:1V`, `y=1.2 m`, `n=0.035`, and
