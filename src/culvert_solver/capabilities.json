@@ -160,5 +160,62 @@
         ]
       }
     }
+  },
+  {
+    "id": "culvert.manning_tailwater",
+    "module": "culvert_solver",
+    "function": "resolve_tailwater",
+    "title": "Resolve downstream tailwater from Manning normal depth",
+    "keywords": [
+      "tailwater",
+      "normal depth",
+      "Manning equation",
+      "receiving channel",
+      "trapezoidal channel",
+      "downstream water level",
+      "uniform flow"
+    ],
+    "inputs": {
+      "tailwater": "ManningChannelTailwater with SI prismatic section geometry, channel bed elevation in m on the crossing datum, positive Manning n in s/m^(1/3) and positive friction slope in m/m.",
+      "discharge": "Receiving flow in m³/s. For a crossing, use total discharge including any roadway overflow."
+    },
+    "result": {
+      "elevation": "Absolute downstream water level in m on the same datum as the channel bed.",
+      "depth": "Normal depth in the receiving channel, in m. Local depth at a culvert outlet uses the outlet invert as its reference.",
+      "normal_depth_result": "Section properties, flow velocity and numerical convergence diagnostics, when available.",
+      "method_source": "Source of the selected method. Separate source fields retain project evidence supplied for roughness, slope, geometry and bed elevation."
+    },
+    "limits": "For prismatic open channels where steady uniform flow is appropriate. Impoundments, constrictions, tidal conditions and other backwater effects require separately established downstream conditions. The external comparison covers uniform depth only.",
+    "example": "from math import hypot, isclose, sqrt\n\nfrom culvert_solver import ManningChannelTailwater, TailwaterMethod, TrapezoidalChannel, resolve_tailwater\n\nsection = TrapezoidalChannel(4.0, 3.0, 2.0)\nboundary = ManningChannelTailwater(\n    section=section, channel_invert_elevation=100.0, roughness=0.035, friction_slope=0.002,\n)\n# Derive the discharge independently at the known depth of 1.2 m.\narea = 1.2 * (4.0 + 0.5 * (3.0 + 2.0) * 1.2)\nperimeter = 4.0 + 1.2 * (hypot(1.0, 3.0) + hypot(1.0, 2.0))\ndischarge = area * (area / perimeter)**(2 / 3) * sqrt(0.002) / 0.035\nresult = resolve_tailwater(boundary, discharge)\n\nassert result.method is TailwaterMethod.MANNING_NORMAL_DEPTH\nassert result.depth is not None and isclose(result.depth, 1.2, rel_tol=0.0, abs_tol=1e-7)\nassert isclose(result.elevation, 101.2, rel_tol=0.0, abs_tol=1e-7)\nassert result.method_source is not None\nassert result.normal_depth_result is not None\nassert result.normal_depth_result.convergence is not None\n",
+    "expected": "About 9.26246 m³/s gives a channel normal depth of 1.200 m and stage of 101.200 m, with method provenance and numerical convergence.",
+    "requires": [],
+    "native": false,
+    "qualification": {
+      "source_reference": {
+        "status": "supported",
+        "scope": "FHWA HDS-5, third edition, section 1.4.4 (printed page 1.19) describes the normal-depth tailwater method.",
+        "references": [
+          "https://www.fhwa.dot.gov/engineering/hydraulics/pubs/12026/hif12026.pdf",
+          "https://github.com/Chain-Frost/ryan-culverts/blob/739ad9477643b4031fb7ef2fd7ee1f13acceb240/src/culvert_solver/models/tailwater.py"
+        ]
+      },
+      "numerical_regression": {
+        "status": "supported",
+        "scope": "Tailwater tests verify stage, depth and provenance for the asymmetric trapezoid, zero discharge and invalid slopes. Integration tests check resolution at total crossing flow before allocation.",
+        "references": [
+          "https://github.com/Chain-Frost/ryan-culverts/blob/739ad9477643b4031fb7ef2fd7ee1f13acceb240/tests/test_tailwater_channel.py",
+          "https://github.com/Chain-Frost/ryan-culverts/blob/739ad9477643b4031fb7ef2fd7ee1f13acceb240/tests/test_tailwater_crossing_integration.py"
+        ]
+      },
+      "independent_comparison": {
+        "status": "supported",
+        "scope": "A hand-calculated Manning benchmark verifies the 1.2 m asymmetric trapezoid case. Offline regression also compares eight retained HEC-RAS 7.0.1 prismatic-section normal depths across four shapes within 0.0002 m.",
+        "references": [
+          "https://github.com/Chain-Frost/ryan-culverts/blob/739ad9477643b4031fb7ef2fd7ee1f13acceb240/docs/validation.md#manning-channel-tailwater-fixtures",
+          "https://github.com/Chain-Frost/ryan-culverts/blob/739ad9477643b4031fb7ef2fd7ee1f13acceb240/tests/test_external_manning_validation.py",
+          "https://github.com/Chain-Frost/ryan-culverts/blob/739ad9477643b4031fb7ef2fd7ee1f13acceb240/docs/validation_data/hecras_7_0_1_normal_depth.csv"
+        ]
+      }
+    }
   }
 ]
