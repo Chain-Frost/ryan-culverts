@@ -11,6 +11,8 @@ from ..geometry.base import CrossSectionGeometry
 from ..geometry.circular import CircularGeometry
 from ..geometry.elliptical import HorizontalEllipseGeometry, VerticalEllipseGeometry
 from ..geometry.hy8_oval import Hy8ConcreteOvalGeometry, hy8_oval_max_conveyance_depth
+from ..geometry.pipe_arch import PipeArchGeometry
+from ..geometry.tabulated import TabulatedGeometry
 from ..numerical.roots import RootResult, solve_brent
 from ..numerical.tolerances import (
     HYDRAULIC_DEPTH_TOLERANCES,
@@ -37,8 +39,13 @@ def _ellipse_max_conveyance_depth_for_dimensions(span: float, rise: float) -> fl
     else:
         geometry = VerticalEllipseGeometry(span=span, rise=rise)
 
+    return _conveyance_peak(geometry)
+
+
+def _conveyance_peak(geometry: CrossSectionGeometry) -> float:
+    """Find the maximum for a section with a single conveyance peak."""
     lower = 0.0
-    upper = rise
+    upper = geometry.rise
     for _ in range(80):
         first = lower + (upper - lower) / 3.0
         second = upper - (upper - lower) / 3.0
@@ -56,14 +63,46 @@ def _ellipse_max_conveyance_depth(
     return _ellipse_max_conveyance_depth_for_dimensions(geometry.span, geometry.rise)
 
 
+@lru_cache(maxsize=256)
+def _pipe_arch_peak(rise: float, bottom: float, top: float, corner: float) -> float:
+    """Reuse the peak across discharges without retaining project objects."""
+    return _conveyance_peak(PipeArchGeometry(rise=rise, bottom_radius=bottom, top_radius=top, corner_radius=corner))
+
+
+def _normal_bracket(
+    geometry: CircularGeometry
+    | HorizontalEllipseGeometry
+    | VerticalEllipseGeometry
+    | Hy8ConcreteOvalGeometry
+    | TabulatedGeometry
+    | PipeArchGeometry,
+    required: float,
+) -> tuple[float, float]:
+    """Find the earliest rising interval or an upper bound below demand."""
+    if not isinstance(geometry, TabulatedGeometry):
+        return 0.0, _closed_section_max_conveyance_depth(geometry)
+    lower = 0.0
+    for upper in geometry.conveyance_breaks():
+        if _section_conveyance(geometry, upper) >= required:
+            return lower, upper
+        lower = upper
+    return 0.0, lower
+
+
 def _closed_section_max_conveyance_depth(
-    geometry: CircularGeometry | HorizontalEllipseGeometry | VerticalEllipseGeometry | Hy8ConcreteOvalGeometry,
+    geometry: CircularGeometry
+    | HorizontalEllipseGeometry
+    | VerticalEllipseGeometry
+    | Hy8ConcreteOvalGeometry
+    | PipeArchGeometry,
 ) -> float:
     """Select a shape-specific stable open-channel conveyance peak."""
     if isinstance(geometry, CircularGeometry):
         return _CIRCULAR_MAX_CONVEYANCE_DEPTH_RATIO * geometry.diameter
     if isinstance(geometry, Hy8ConcreteOvalGeometry):
         return hy8_oval_max_conveyance_depth(geometry.catalogue_index)
+    if isinstance(geometry, PipeArchGeometry):
+        return _pipe_arch_peak(geometry.rise, geometry.bottom_radius, geometry.top_radius, geometry.corner_radius)
     return _ellipse_max_conveyance_depth(geometry)
 
 
@@ -132,7 +171,7 @@ def calculate_normal_depth(
 
     Notes
     -----
-    Circular and elliptical sections attain maximum conveyance below
+    Circular, elliptical and pipe-arch sections attain maximum conveyance below
     the crown. The solver uses the increasing branch. If capacity is
     exceeded the reported depth is the rise and `capacity_exceeded` is
     true. A separate control calculation must determine pressurisation.
@@ -170,11 +209,20 @@ def calculate_normal_depth(
 
     k_req: float = (n * q) / math.sqrt(s0)
 
-    # Closed circles and ellipses reach maximum conveyance before the crown.
+    # Select the first rising branch, even when a change in wall slope
+    # produces multiple local peaks before the crown.
     if isinstance(
-        geometry, (CircularGeometry, HorizontalEllipseGeometry, VerticalEllipseGeometry, Hy8ConcreteOvalGeometry)
+        geometry,
+        (
+            CircularGeometry,
+            HorizontalEllipseGeometry,
+            VerticalEllipseGeometry,
+            Hy8ConcreteOvalGeometry,
+            PipeArchGeometry,
+            TabulatedGeometry,
+        ),
     ):
-        y_peak = _closed_section_max_conveyance_depth(geometry)
+        lower_depth, y_peak = _normal_bracket(geometry, k_req)
         k_max = _section_conveyance(geometry, y_peak)
         k_full = _section_conveyance(geometry, geometry.rise)
 
@@ -205,7 +253,7 @@ def calculate_normal_depth(
         def f_conveyance_closed(y: float) -> float:
             return _section_conveyance(geometry, y) - k_req
 
-        root_res = solve_brent(f_conveyance_closed, 0.0, y_peak, tolerances=tolerances)
+        root_res = solve_brent(f_conveyance_closed, lower_depth, y_peak, tolerances=tolerances)
         yn = root_res.root
         area = geometry.area(yn)
         velocity = q / area

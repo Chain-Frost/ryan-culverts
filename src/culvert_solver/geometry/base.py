@@ -1,9 +1,26 @@
 """Abstract base class and protocol for hydraulic cross-section geometries."""
 
 from abc import ABC, abstractmethod
+from enum import StrEnum
 
 from .._validation import finite
 from ..exceptions import InvalidInputError
+
+
+class GeometryShape(StrEnum):
+    """Geometry families to which empirical coefficients may apply."""
+
+    ANY = "any"
+    CIRCULAR = "circular"
+    HORIZONTAL_ELLIPSE = "horizontal_ellipse"
+    CONCRETE_OPEN_BOTTOM_ARCH = "concrete_open_bottom_arch"
+    OPEN_BOTTOM_ARCH = "open_bottom_arch"
+    HIGH_PROFILE_ARCH = "high_profile_arch"
+    LOW_PROFILE_ARCH = "low_profile_arch"
+    METAL_BOX = "metal_box"
+    PIPE_ARCH = "pipe_arch"
+    RECTANGULAR = "rectangular"
+    VERTICAL_ELLIPSE = "vertical_ellipse"
 
 
 class CrossSectionGeometry(ABC):

@@ -460,3 +460,146 @@ a checked balance for solutions on either side.
 
 [hec-outlet]: https://www.hec.usace.army.mil/confluence/rasdocs/ras1dtechref/latest/modeling-culverts/culvert-hydraulics/computing-outlet-control-headwater
 [hec-inlet]: https://www.hec.usace.army.mil/confluence/rasdocs/ras1dtechref/latest/modeling-culverts/culvert-hydraulics/computing-inlet-control-headwater
+
+## Three-radius pipe arch
+
+For [issue 3](https://github.com/Chain-Frost/ryan-culverts/issues/3), prioritise
+the three-radius pipe arch because its internal profile can be specified without
+assuming a manufacturer size or an inlet chart. See Pettersson and Sundquist,
+[Design of soil steel composite bridges, 5th ed., Fig. 1.3 D](https://www.diva-portal.org/smash/get/diva2%3A761594/FULLTEXT01.pdf#page=23)
+for the geometric family. This section calculation makes no structural design
+assessment. Four-radius profiles and open bottoms are outside its scope.
+
+Supply internal rise and bottom, top and corner radii in metres. The bottom
+and top centres lie at elevations Rb and H − Rt above invert. Their distances
+to the right corner centre are Rb − Rc and Rt − Rc by internal tangency.
+Intersect these two circles, taking the positive horizontal offset. Require
+the corner centre to lie strictly between the axial centres in elevation.
+Reflect the right side about the vertical axis. On each arc integrate twice
+the half-width with respect to depth for area and twice the arc length for
+wetted perimeter. The span follows from the offset and corner radius.
+
+For example, `PipeArchGeometry(rise=4.5, bottom_radius=6.0, top_radius=4.75,
+corner_radius=1.0)` has an 8 m span. Use explicit surveyed or design dimensions.
+No automatic HY-8 catalogue conversion, inlet chart, loss or material default
+is established. Verify nominal span and area independently for a real product.
+
+### Offline catalogue comparison
+
+Treating ShapeDB Br, Tr and Cr as internal radii and using its nominal rise
+gives the following screening results. The calculation derives the corner
+centre by tangency and does not use or infer the meaning of B. The 0.5%
+limit follows the existing oval data reconciliation screen. It establishes
+neither a design tolerance nor agreement with the HY-8 executable.
+
+| ShapeDB material | Rows | Within supported profile | Both span and area within 0.5% |
+| --- | ---: | ---: | ---: |
+| Concrete | 17 | 17 | 17 |
+| Steel or Aluminum | 51 | 49 | 22 |
+| Steel Structural Plate | 66 | 66 | 63 |
+| Aluminum Structural Plate | 92 | 92 | 71 |
+
+Of 226 rows, 51 exceed the screen and two fall outside this implementation's
+geometry. Even close span agreement can conceal a substantial area difference.
+For Steel Structural Plate, Category 1, Sub Category 1, zero-based row 17,
+the absolute differences are 0.037% in span and 11.83% in area. Retain
+the source values and investigate the profile before any catalogue mapping.
+
+To reproduce, use the [pinned size export](https://github.com/Chain-Frost/run-hy8/blob/1870f4337c6fe4babeaab64ca87884f90a49f7de/reference_docs/catalogue/catalogue_sizes.csv)
+as `catalogue_sizes.csv` alongside an installed development wheel. Lengths
+in these tables are inches and areas are square feet.
+
+```python
+import csv
+from collections import defaultdict
+
+from culvert_solver import InvalidInputError, PipeArchGeometry
+
+counts = defaultdict(lambda: [0, 0, 0])
+with open("catalogue_sizes.csv", encoding="utf-8", newline="") as source:
+    for row in csv.DictReader(source):
+        path = row["table_path"]
+        if not path.startswith("/Pipe Arch/"):
+            continue
+        totals = counts[path.split("/")[2]]
+        totals[0] += 1
+        try:
+            section = PipeArchGeometry(
+                rise=float(row["Rise"]) * 0.0254,
+                bottom_radius=float(row["Br"]) * 0.0254,
+                top_radius=float(row["Tr"]) * 0.0254,
+                corner_radius=float(row["Cr"]) * 0.0254,
+            )
+        except InvalidInputError:
+            print(path, row["row_index_zero_based"], "outside supported profile")
+            continue
+        totals[1] += 1
+        span_error = section.span / (float(row["Span"]) * 0.0254) - 1
+        area_error = section.area_full / (float(row["Area"]) * 0.09290304) - 1
+        if max(abs(span_error), abs(area_error)) <= 0.005:
+            totals[2] += 1
+        else:
+            print(path, row["row_index_zero_based"], span_error, area_error)
+print(dict(counts))
+```
+
+### Pending native checks
+
+Keep this change in draft until independent Windows checks are complete.
+Use HY-8 8.0.1.2 to save a concrete 18 × 11 inch example, the steel
+structural plate discrepancy above and both 73 × 55 inch Steel or Aluminum
+rows. Record the selected table, row, units, geometry cards including B,
+inlet, material, Manning n, inverts, length, flow and tailwater.
+Retain the original project, report and result database. Compare physical
+section properties first. Investigate differing profiles and inlet
+applicability before comparing headwater. A successful run alone cannot
+validate a coefficient or justify fitting the geometry to the software.
+
+## Tabulated arches and metal boxes
+
+Use `TabulatedGeometry` for a single opening with surveyed or specified wall
+breaks. Each triple gives depth above the bed, left offset and right offset
+in metres. A common horizontal origin is required. The widest opening need
+not be at the bed. For a corrugated steel arch, for example, use the
+appropriate `OPEN_BOTTOM_ARCH`, `HIGH_PROFILE_ARCH` or `LOW_PROFILE_ARCH`
+family. The other supported families are `CONCRETE_OPEN_BOTTOM_ARCH` and
+`METAL_BOX`. Confirm the physical family separately from the dimensions.
+
+```python
+from culvert_solver import GeometryShape, TabulatedGeometry, calculate_normal_depth
+
+arch = TabulatedGeometry(
+    [(0.0, 0.0, 4.0), (1.0, 0.0, 4.0), (1.8, 1.0, 3.0), (2.0, 2.0, 2.0)],
+    shape=GeometryShape.CONCRETE_OPEN_BOTTOM_ARCH,
+    source="Illustrative section, metres above stream bed",
+)
+result = calculate_normal_depth(arch, discharge=2.0, slope=0.005, roughness=0.025)
+```
+
+Alternatively, `TabulatedGeometry.from_envelopes` accepts paired upper and
+lower (offset, depth) points with strictly increasing horizontal stations.
+It removes coincident zero-height bed extensions, retains the sloping sides
+of the lower envelope and connects the end points vertically. The bed must
+be level and continuous. A flat crown is allowed. Interior horizontal
+benches and multiple openings require another representation.
+
+Within a layer, opening width T varies linearly with depth. Integrating T
+gives area A, and integrating A gives the hydrostatic pressure moment.
+The wetted perimeter P includes the bed and the submerged length of each
+wall. A horizontal roof enters P only at full depth. Use an effective
+Manning n for the whole wetted perimeter. No composite bed roughness,
+sediment embedment or structural thickness is inferred.
+
+The critical-flow calculation requires a unique root. At each widening,
+the solver checks that 3T² exceeds A times the width gradient. Within
+such a layer their difference increases with depth. Manning conveyance can
+have multiple peaks. Its derivative has the sign of 5TP − 2A dP/dy.
+The solver checks each wall break and each internal turning point of this
+quadratic, then solves for the shallowest rising-branch root. At a flat
+roof it uses the free-surface limit immediately below the crown.
+
+For [inlet and loss selection](research/fhwa_arch_entrances.md), supply the
+actual treatment, dimensions and material. No arch-specific default is
+inferred. Do not substitute a nominal ShapeDB size for a confirmed profile.
+The [companion geometry audit](https://github.com/Chain-Frost/run-hy8/pull/36)
+records shape discrepancies and the limitations of linear interpolation.

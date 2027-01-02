@@ -709,3 +709,20 @@ override primary equations. No external acceptance is claimed.
 Historical cases under `docs/legacy/` are scenario ideas, not new golden values.
 
 [hy8-insider-15]: https://www.linkedin.com/pulse/hy-8-insider-article-15-culvert-barrel-results-eric-jones-p-e-/
+
+## Draft arch and metal box sections
+
+The cloud check for [issue 3](https://github.com/Chain-Frost/ryan-culverts/issues/3)
+on CPython 3.12 passed 956 tests, Ruff checks, Pyright, Markdown lint and
+the strict documentation build. The [companion offline check](https://github.com/Chain-Frost/run-hy8/pull/36)
+compared 777 sampled openings using vertical-strip and horizontal-layer
+integration at six depths each. Critical and normal depth round trips used
+10%, 25% and 50% of the opening rise. The check excludes two missing
+profiles, eight profiles with repeated stations and one interior ledge.
+Among those checked, 398 have a nominal dimension or area discrepancy
+above 0.5%. That screen is diagnostic. Neither a matching polygon nor a
+passing test establishes a verified HY-8 result.
+
+The pipe-arch screen separately identifies 53 exceptions in 226 rows.
+The documented entrance limitations and transition rejections remain in
+effect. Native calculation verification is pending for all six families.

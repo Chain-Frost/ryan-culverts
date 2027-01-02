@@ -6,7 +6,9 @@ from .circular import CircularGeometry
 from .elliptical import HorizontalEllipseGeometry, VerticalEllipseGeometry
 from .filleted_rectangular import FilletedRectangularGeometry
 from .hy8_oval import Hy8ConcreteOvalGeometry
+from .pipe_arch import PipeArchGeometry
 from .rectangular import RectangularGeometry
+from .tabulated import TabulatedGeometry
 
 
 def geometry_family(geometry: CrossSectionGeometry) -> GeometryShape:
@@ -19,4 +21,8 @@ def geometry_family(geometry: CrossSectionGeometry) -> GeometryShape:
         return GeometryShape.VERTICAL_ELLIPSE
     if isinstance(geometry, (RectangularGeometry, FilletedRectangularGeometry)):
         return GeometryShape.RECTANGULAR
+    if isinstance(geometry, PipeArchGeometry):
+        return GeometryShape.PIPE_ARCH
+    if isinstance(geometry, TabulatedGeometry):
+        return geometry.shape
     return GeometryShape.ANY

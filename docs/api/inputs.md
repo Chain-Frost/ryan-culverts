@@ -63,6 +63,8 @@ with corner fillets use the same defaults as rectangular boxes.
 
 ### Selecting a physical entrance
 
+See [FHWA arch and metal box entrances](../research/fhwa_arch_entrances.md) for the treatment-specific records and their limits.
+
 A function argument takes precedence over the corresponding barrel value.
 If one field is missing, the solver first looks for a matching standard
 record in FHWA HDS-5 Tables A.1 and C.2. It uses the configured default
@@ -103,6 +105,8 @@ the MRWA table. Other unresolved CSP context fails closed unless `allow_document
 explicitly accepts Austroads `n = 0.024` for plain or unpaved small-corrugation
 corrugated metal pipe; the selection then carries an applicability notice.
 HDPE does not receive an automatic inlet/loss arrangement.
+
+For a [three-radius pipe arch](../computational_basis.md#three-radius-pipe-arch), supply the internal rise and all three radii in metres. No pipe-arch inlet or entrance-loss defaults are available.
 
 For horizontal and vertical ellipses, including HY-8 source-reconstructed concrete
 ovals, the inlet and entrance-loss treatments must be specified explicitly.
@@ -187,6 +191,8 @@ requested discharge below the minimum evaluable submerged-roadway capacity.
         - field_units
         - CircularGeometry
         - HorizontalEllipseGeometry
+        - PipeArchGeometry
+        - TabulatedGeometry
         - Hy8ConcreteOvalGeometry
         - HY8_CONCRETE_OVALS
         - Hy8ConcreteOvalSize
@@ -216,6 +222,8 @@ requested discharge below the minimum evaluable submerged-roadway capacity.
         - TrapezoidalChannel
         - CulvertMaterial
         - InletCoefficients
+        - HDS5_ARCH_INLET_COEFFICIENTS
+        - HDS5_PIPE_ARCH_ENTRANCE_LOSSES
         - EntranceLossCoefficient
         - ModernBoxInlet
         - SolverConfiguration
